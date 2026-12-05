@@ -1,0 +1,36 @@
+{
+  "name": "mulberries",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Mulberries Pocket City — a hand-drawn isometric diorama of a housing estate in Laceby, built on the Pocket City drawing kit.",
+  "type": "module",
+  "author": {
+    "name": "Trevor Morris",
+    "url": "https://www.trovster.com"
+  },
+  "license": "UNLICENSED",
+  "homepage": "https://mulberries.trovster.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trovster/mulberries.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run audit && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "audit": "node tools/audit-public.mjs",
+    "render": "node tools/render.mjs",
+    "icons": "node tools/icons.mjs",
+    "social": "node tools/render-social.mjs",
+    "map": ".venv/bin/python -I tools/map/prepare.py"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

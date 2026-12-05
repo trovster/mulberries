@@ -1,0 +1,36 @@
+/* Plot-to-footprint table. Method (docs/houses.md): OpenStreetMap gives 68 footprints with a street and number; the
+   planning site plan rev O (DM/0054/16/FUL 1245009) gives 69 plot numbers (13 unused) with a type each. Each street's run
+   of footprints was matched to the plan's run of plots by position along the street, by pairing (shared walls) and by
+   footprint size against the type's drawn size. Pair, detached and terrace counts agree with the plan overall (24 pairs,
+   15 + 1 detached, 4 + 1 terraced). Rows are keyed by the OSM way id; no house numbers are shipped. */
+import type { HouseTypeName } from './types.ts';
+
+/** [OSM way id as scene id, rev O plot, type, why the fit is doubtful] */
+export type PlotRow = [string, number, HouseTypeName, string?];
+
+
+export const PLOTS: PlotRow[] = [
+  // Mulberry Lane north side, west to east: Walnut pair, Ash Terrace, Elder pair, Whitebeam, Ash, Whitebeam, Beech
+  ['w1362614602', 59, 'Walnut'], ['w1362614613', 58, 'Walnut'],
+  ['w1362614595', 57, 'Ash Terrace'], ['w1362614596', 56, 'Ash Terrace'], ['w1362614597', 55, 'Ash Terrace'], ['w1362614598', 54, 'Ash Terrace'],
+  ['w1362614612', 53, 'Elder', 'attached to the terrace in OSM'], ['w1362614611', 52, 'Elder', 'mapped detached, 2 m from its partner'],
+  ['w1362614601', 51, 'Whitebeam'], ['w1362614610', 50, 'Whitebeam'], ['w1362614600', 49, 'Ash'], ['w1362614609', 48, 'Ash'],
+  ['w1362614599', 47, 'Whitebeam'], ['w1362614608', 46, 'Whitebeam'], ['w1362614607', 45, 'Beech', 'footprint larger than the Beech drawing'],
+  ['w1362614589', 41, 'Walnut'], ['w1362614590', 42, 'Walnut'],
+  // Walnut Lane, west to east
+  ['w1362614619', 60, 'Maple'], ['w1362614603', 61, 'Magnolia'], ['w1362614618', 62, 'Magnolia'], ['w1362614604', 63, 'Magnolia'], ['w1362614617', 64, 'Magnolia'],
+  ['w1362614605', 65, 'Walnut'], ['w1362614616', 66, 'Walnut'], ['w1362614606', 67, 'Walnut'], ['w1362614615', 68, 'Walnut'], ['w1362614614', 69, 'Maple'],
+  // Aspen Lane row and the west block
+  ['w1362613994', 1, 'Apple'], ['w1362613988', 9, 'Ash'], ['w1362613995', 10, 'Ash'], ['w1362613987', 11, 'Magnolia'], ['w1362613996', 12, 'Magnolia'],
+  ['w1362613992', 3, 'Willow'], ['w1362613993', 2, 'Maple'],
+  // Maple Walk
+  ['w1362614010', 4, 'Maple'], ['w1362614009', 5, 'Aspen'], ['w1362614008', 6, 'Sycamore'], ['w1362614007', 7, 'Ash'], ['w1362613989', 8, 'Ash'],
+  ['w1362613986', 14, 'Ash'], ['w1362613997', 15, 'Ash'], ['w1362613985', 16, 'Walnut'], ['w1362613999', 17, 'Walnut'],
+  ['w1362613998', 18, 'Magnolia'], ['w1362613990', 19, 'Magnolia'], ['w1362614006', 20, 'Aspen'], ['w1362614005', 21, 'Walnut'], ['w1362613991', 22, 'Walnut'],
+  // Apple Tree Lane
+  ['w1362614004', 23, 'Ash'], ['w1362613984', 24, 'Ash'], ['w1362614003', 25, 'Aspen', 'footprint larger than the Aspen drawing'], ['w1362614002', 26, 'Maple'],
+  ['w1362613983', 27, 'Magnolia'], ['w1362614001', 28, 'Magnolia'], ['w1362613982', 29, 'Magnolia'], ['w1362614000', 30, 'Magnolia'],
+  ['w1362614783', 31, 'Maple'], ['w1362614780', 32, 'Conifer', 'attached to its neighbour in OSM'], ['w1362614782', 33, 'Mulberry', 'attached to its neighbour in OSM'], ['w1362614781', 34, 'Mulberry'],
+  ['w1362614588', 43, 'Magnolia'], ['w1362614591', 44, 'Magnolia'],
+  ['w1362614594', 35, 'Ash'], ['w1362614585', 36, 'Ash'], ['w1362614586', 37, 'Ash'], ['w1362614593', 38, 'Ash'], ['w1362614587', 39, 'Ash'], ['w1362614592', 40, 'Ash'],
+];

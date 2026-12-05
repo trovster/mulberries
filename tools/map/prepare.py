@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Authoring step: OSM -> plot -> prep -> corrections -> src/scene/scene.json.
+
+  uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python shapely
+  .venv/bin/python -I tools/map/prepare.py [--fetch]
+
+Everything local lives in tools/map/corrections.json. Raw files go to data/map/ (ignored).
+Ordinary builds only read the committed src/scene/scene.json; this is never run in CI.
+"""
+import argparse, json, math, os, random, subprocess, sys
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+V = os.path.join(ROOT, 'vendor/pocket-city/scripts')
+D = os.path.join(ROOT, 'data/map')
+OUT = os.path.join(ROOT, 'src/scene/scene.json')
+STREETS = ['Mulberry Lane', 'Maple Walk', 'Aspen Lane', 'Apple Tree Lane', 'Walnut Lane', 'Butt Lane']
+r2 = lambda v: round(v, 2)
+
+
+def run(script, *args):
+    cmd = [sys.executable, '-I', os.path.join(V, script), *map(str, args)]
+    print('+', ' '.join(os.path.relpath(c, ROOT) if os.path.isabs(c) else c for c in cmd))
+    subprocess.run(cmd, check=True, cwd=ROOT)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fetch', action='store_true', help='re-download OSM (otherwise data/map/osm.json is reused)')
+    a = ap.parse_args()
+    C = json.load(open(os.path.join(ROOT, 'tools/map/corrections.json')))
+    os.makedirs(D, exist_ok=True)
+    osm, plot_json = f'{D}/osm.json', f'{D}/plot.json'
+
+    # 1. fetch, 2. plot
+    if a.fetch or not os.path.exists(osm):
+        f = C['fetch']; run('fetch_osm.py', '--lat', f['lat'], '--lon', f['lon'], '--size', f['size'], '--out', osm)
+    p = C['plot']
+    run('plot.py', '--osm', osm, '--lat', p['lat'], '--lon', p['lon'], '--size', p['size'], '--rotate', p['rotate'], '--out', plot_json)
+
+    # 3. patch OSM tags (data/map/osm-patched.json), 4. prep
+    data = json.load(open(osm))
+    for o in C['osm_overrides']:
+        typ, id_ = o['ref'].split('/')
+        hit = [e for e in data['elements'] if e['type'] == typ and e['id'] == int(id_)]
+        assert hit, f"osm override target missing: {o['ref']}"
+        hit[0].setdefault('tags', {}).update(o['set'])
+    patched = f'{D}/osm-patched.json'; json.dump(data, open(patched, 'w'))
+    raw = f'{D}/scene.raw.json'
+    run('prep.py', '--osm', patched, '--plot', plot_json, '--drive', C['prep']['drive'], '--out', raw)
+    S = json.load(open(raw)); plot = json.load(open(plot_json)); m = S['meta']
+    half = m['half']; SQ = box(-half, -half, half, half)
+
+    # ENU (origin in corrections) -> scene frame, same maths as prep.py
+    kx, ky = 111320 * math.cos(math.radians(plot['lat'])), 110574
+    dE = (C['origin']['lon'] - plot['lon']) * kx; dN = (C['origin']['lat'] - plot['lat']) * ky
+    cr, sr = math.cos(math.radians(-m['rotation'])), math.sin(math.radians(-m['rotation']))
+    def T(p):
+        e, n = p[0] + dE, p[1] + dN
+        return (e * cr - n * sr, e * sr + n * cr)
+    def Ts(pts): return [T(p) for p in pts]
+    def P(lat, lon):   # lat/lon -> scene
+        return T(((lon - C['origin']['lon']) * kx, (lat - C['origin']['lat']) * ky))
+    def rings(g):
+        out = []
+        for q in (g.geoms if g.geom_type != 'Polygon' else [g]):
+            if q.geom_type != 'Polygon' or q.area < 1: continue
+            out.append([[[r2(x), r2(y)] for x, y in list(q.exterior.coords)[:-1]]] +
+                       [[[r2(x), r2(y)] for x, y in list(i.coords)[:-1]] for i in q.interiors])
+        return out
+    def poly_of(rs): return Polygon(rs[0], rs[1:]).buffer(0)
+
+    report = {'removed': [], 'kept': [], 'added': []}
+
+    # 5. buildings: remove non-estate + explicit, attach street/dwelling data from the OSM tags
+    osm_ways = {f"w{e['id']}": e for e in data['elements'] if e['type'] == 'way'}
+    zone = Polygon(Ts(C['estate_zone']['ring']))
+    explicit = {r['ref'].replace('way/', 'w'): r['reason'] for r in C['remove_buildings']}
+    named = {n: [] for n in STREETS}
+    for e in data['elements']:
+        t = e.get('tags', {})
+        if e['type'] == 'way' and t.get('highway') and t.get('name') in named and e.get('geometry'):
+            named[t['name']].append(LineString([P(g['lat'], g['lon']) for g in e['geometry']]))
+    kept = []
+    for b in S['buildings']:
+        base = b['id'].split('.')[0]
+        t = osm_ways.get(base, {}).get('tags', {})
+        c = Point(b['obb']['c'])
+        why = explicit.get(base) or (None if zone.contains(c) else 'outside the estate zone (not part of The Mulberries)')
+        if why:
+            report['removed'].append({'id': b['id'], 'osm': base, 'type': b.get('type'), 'name': t.get('name', ''), 'addr': (t.get('addr:housenumber', '') + ' ' + t.get('addr:street', '')).strip(),
+                                      'area': r2(Polygon(b['ring']).area), 'centre_scene': b['obb']['c'], 'reason': why})
+            continue
+        street = t.get('addr:street', '').replace('Mullberry', 'Mulberry') or min(named, key=lambda n: min([l.distance(c) for l in named[n]] or [1e9]))
+        b['street'] = street
+        # addr:housenumber (and any other addr:*/name tag) is deliberately NOT copied into the shipped scene; only the street name is.
+        if t.get('house'): b['house'] = t['house']
+        b['dw'] = 1   # every OSM house footprint here is one dwelling (semis/terraces are mapped one polygon per home)
+        b['estate'] = True
+        kept.append(b)
+        report['kept'].append({'id': b['id'], 'osm': base, 'tags': {k: v for k, v in t.items() if k in ('building', 'house', 'addr:housenumber', 'addr:street')},
+                               'street': street, 'area': r2(Polygon(b['ring']).area), 'dw': 1})
+    roads_u = unary_union([poly_of(r) for r in S['roads']])
+    for ab in C['add_buildings']:   # footprints from a centre, size and angle (degrees, ENU)
+        cx, cy = ab['centre']; L, W = ab['size']; ang = math.radians(ab['angle']); ux, uy = math.cos(ang), math.sin(ang)
+        ring = Ts([(cx + ux * a - uy * b, cy + uy * a + ux * b) for a, b in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))])
+        pg = Polygon(ring)
+        if not pg.is_valid or not SQ.contains(pg) or any(pg.intersects(Polygon(k['ring'])) for k in kept) or pg.intersects(roads_u):
+            print('  dropped added building (overlaps / outside):', ab['id']); report.setdefault('dropped', []).append(ab['id']); continue
+        c = pg.centroid; street = min(named, key=lambda n: min([l.distance(c) for l in named[n]] or [1e9]))
+        ax = T((ux, uy)); ax = (ax[0] - T((0, 0))[0], ax[1] - T((0, 0))[1])
+        rec = {'id': ab['id'], 'ring': [[r2(x), r2(y)] for x, y in ring], 'kind': 'building', 'type': ab['type'], 'min': 0, 'lv': 1,
+               'obb': {'c': [r2(c.x), r2(c.y)], 'ax': [round(ax[0], 4), round(ax[1], 4)], 'L': L, 'W': W, 'fill': 1.0},
+               'street': street, 'dw': 0, 'estate': True, 'added': True, 'estimated': True}
+        kept.append(rec); report['added'].append({'id': ab['id'], 'type': ab['type'], 'street': street, 'area': r2(pg.area), 'reason': ab['reason']})
+    S['buildings'] = kept
+    bld_u = unary_union([Polygon(b['ring']) for b in kept])
+
+    # 6. water (beck, drain): added, then cut out of lawns and pavements; quays/shores cleared
+    species = S['species']
+    def sp(name):
+        if name not in species: species.append(name)
+        return species.index(name)
+    S['corrections'] = []
+    water = unary_union([poly_of(w) for w in S['water']]) if S['water'] else Polygon()
+    for w in C['water']:
+        g = LineString(Ts(w['p'])).buffer(w['width'] / 2, cap_style=2, join_style=1).intersection(SQ)
+        water = unary_union([water, g]); S['corrections'].append({'kind': 'water', 'id': w['id'], 'estimated': w['estimated']})
+    S['water'] = rings(water)
+    S['quay'], S['quayShade'], S['shore'] = [], [], []   # clear_quay
+    def cut(key, kindkey=None):
+        out = []
+        for item in S[key]:
+            rs = item['r'] if kindkey else item
+            g = poly_of(rs).difference(water)
+            for r in rings(g): out.append({'kind': item['kind'], 'r': r} if kindkey else r)
+        S[key] = out
+    cut('paths'); cut('lawns', True)
+    # lawn patches (after cutting water so they don't re-fill it)
+    for l in C['lawns']:
+        g = Polygon(Ts(l['ring'])).intersection(SQ).difference(water).difference(bld_u)
+        S['lawns'] += [{'kind': l['kind'], 'r': r} for r in rings(g)]; S['corrections'].append({'kind': 'lawn', 'id': l['id'], 'estimated': l['estimated']})
+    # 7. trees. Drop prep's scattered 'Woodland' trees that fall in the new water; then add ours.
+    S['trees'] = [t for t in S['trees'] if not water.buffer(1).contains(Point(t[0], t[1]))]
+    have = [Point(t[0], t[1]) for t in S['trees']]
+    blocked = unary_union([bld_u.buffer(1.5), water.buffer(.6)] + [poly_of(r) for r in S['roads']] + [poly_of(r) for r in S['paths']])
+    blocked_lane = unary_union([bld_u.buffer(1.5), water.buffer(.6)] + [poly_of(r) for r in S['roads']])   # hedges/scrub may sit right beside paths
+    def add_tree(x, y, name, h, paths_ok=False):
+        pt = Point(x, y)
+        if not SQ.buffer(-1).contains(pt) or (blocked_lane if paths_ok else blocked).contains(pt): return False
+        S['trees'].append([r2(x), r2(y), sp(name), str(round(h, 1))]); return True
+    for t in C['trees']:
+        x, y = T((t['x'], t['y'])); add_tree(x, y, t['species'], t['h'])
+        S['corrections'].append({'kind': 'tree', 'species': t['species'], 'estimated': t['estimated']})
+    for cl in C['tree_clusters']:
+        rng = random.Random(cl['seed']); cx, cy = T(cl['centre']); n = 0; tries = 0; pts = []
+        while n < cl['count'] and tries < 500:
+            tries += 1; ang, rad = rng.uniform(0, 2 * math.pi), cl['radius'] * math.sqrt(rng.random())
+            x, y = cx + math.cos(ang) * rad, cy + math.sin(ang) * rad
+            if any(math.hypot(x - q[0], y - q[1]) < 2.0 for q in pts): continue
+            if add_tree(x, y, cl['species'], rng.uniform(*cl['height'])): pts.append((x, y)); n += 1
+        S['corrections'].append({'kind': 'tree_cluster', 'id': cl['id'], 'count': n, 'estimated': cl['estimated']})
+    def along(pts, spacing, jit, rng):
+        L = LineString(Ts(pts)); d = spacing / 2
+        while d < L.length:
+            q = L.interpolate(d); q2 = L.interpolate(min(L.length, d + .5)); tx, ty = q2.x - q.x, q2.y - q.y; mm = math.hypot(tx, ty) or 1
+            o = rng.uniform(-jit, jit); yield q.x - ty / mm * o, q.y + tx / mm * o
+            d += spacing * rng.uniform(.8, 1.2)
+    for h in C['hedges']:
+        rng = random.Random(3); n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], .6, rng))
+        S['corrections'].append({'kind': 'hedge', 'id': h['id'], 'trees': n, 'estimated': h['estimated']})
+    S['hedges'] = [{'id': h['id'], 'name': h['name'], 'height': h['height'], 'width': 1.6, 'p': [[r2(x), r2(y)] for x, y in Ts(h['p'])]} for h in C['hedges']]
+    for b in C['beck_trees']:
+        rng = random.Random(b['seed']); n = sum(add_tree(x, y, b['species'], rng.uniform(*b['height']), True) for x, y in along(b['p'], b['spacing'], 2.5, rng))
+        S['corrections'].append({'kind': 'beck_trees', 'id': b['id'], 'trees': n, 'estimated': b['estimated']})
+
+    for r in C['routes']:   # extra walking routes (both directions)
+        pts = [[r2(x), r2(y)] for x, y in Ts(r['p'])]
+        S['routes'] += [{'kind': r['kind'], 'name': r['name'], 'p': pts}, {'kind': r['kind'], 'name': r['name'], 'p': pts[::-1]}]
+        S['corrections'].append({'kind': 'route', 'id': r['id'], 'estimated': r['estimated']})
+
+    # explicit illustrative street lamps (tools/map/lamps.py wrote them into corrections.json). With any lamp present the
+    # kit skips its own 24 m auto-lamps along every pedestrian route (green, north track).
+    paths_u = unary_union([poly_of(r) for r in S['paths']])
+    S['furniture'] = []
+    for f in C.get('furniture', []):
+        x, y = T((f['x'], f['y']))
+        assert paths_u.contains(Point(x, y)) and not bld_u.contains(Point(x, y)), f'lamp off the footway: {f}'
+        S['furniture'].append({'k': f['k'], 'x': r2(x), 'y': r2(y)})
+    if S['furniture']: S['corrections'].append({'kind': 'furniture', 'count': len(S['furniture']), 'estimated': True})
+
+    # 8. named street centrelines (Butt Lane and the estate streets) for later routing/modelling
+    S['streets'] = []
+    for n in STREETS:
+        merged = unary_union(named[n]).intersection(SQ)
+        for g in (merged.geoms if hasattr(merged, 'geoms') else [merged]):
+            if g.geom_type == 'LineString' and g.length > 3:
+                S['streets'].append({'name': n, 'p': [[r2(x), r2(y)] for x, y in g.coords]})
+    S['meta']['origin'] = C['origin']
+    S['meta']['enu'] = 'corrections use [east,north] m from meta.origin; scene = rotate(-meta.rotation) of ENU relative to plot centre'
+    S['meta']['corrections'] = 'tools/map/corrections.json'
+
+    # 9. checks
+    txt = json.dumps(S, ensure_ascii=False)
+    assert 'Mullberry' not in txt, 'old spelling survived'
+    assert 'grit' not in txt and 'Cloverdale' not in txt
+    assert '"num"' not in txt and 'addr:' not in txt and 'housenumber' not in txt, 'address data must not ship in scene.json'
+    assert not any(set(b) - {'id', 'ring', 'holes', 'kind', 'type', 'lv', 'min', 'obb', 'street', 'house', 'dw', 'estate', 'added', 'estimated'} for b in S['buildings']), 'unexpected building field'
+    for b in S['buildings']:
+        pg = Polygon(b['ring']); assert SQ.contains(pg), f"{b['id']} is cut by the plot edge"
+        assert zone.contains(Point(b['obb']['c'])), b['id']
+    removed_ids = {r['osm'] for r in report['removed']}
+    assert not removed_ids & {b['id'].split('.')[0] for b in S['buildings']}
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(S, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(report, open(f'{D}/report.json', 'w'), indent=1)
+    from collections import Counter
+    dw = Counter()
+    for b in S['buildings']: dw[b['street']] += b['dw']
+    print(f"scene.json: {len(S['buildings'])} buildings kept, {len(report['removed'])} removed, {len(report['added'])} added, "
+          f"{len(S['trees'])} trees, dwellings {dict(dw)} total {sum(dw.values())}")
+
+
+if __name__ == '__main__':
+    main()

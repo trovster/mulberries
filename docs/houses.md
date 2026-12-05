@@ -1,0 +1,128 @@
+# Houses
+
+The 68 dwellings of The Mulberries, each modelled as its own replica in the diorama. Data lives in `src/scene/houses.ts`
+(derived by `src/scene/houses/derive.ts` from `scene.json`, the plot table in `src/scene/houses/plots.ts` and the
+type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOUSES` global, and is drawn by
+`src/engine/houses.js`. `tests/houses.test.ts` checks the invariants.
+
+## Method
+
+1. **Plots to footprints.** The 2016 site plan (rev O, planning DM/0054/16/FUL) labels each plot with a house type.
+   Its sequences along each street were matched to the OpenStreetMap footprints by position, by pairing and by
+   footprint size: 24 semi pairs, 15 detached, 5 terraced (4 plus one end unit) agree with OSM's `house` tags
+   (48 / 14+1 / 5). Plots are keyed by OSM way id, so no postal numbers are shipped. The `plot-NN` ids are the
+   planning plot numbers, not addresses.
+2. **Groups.** Footprints that touch form a group (semi pair, terrace). The group front axis is the party-wall normal;
+   every member is squared to one rectangle (largest shift from the OSM ring under 0.1 m). A pair or terrace gets
+   one continuous roof, ridge parallel to the front.
+3. **Fronts.** The front faces the nearest carriageway or footway; wide house types are penalised for fronting their short
+   edge. Door side, openings, porch, chimneys, front gables and dormers come from the type table, mirrored for the
+   right-hand member of a pair.
+4. **Garages.** The 23 garage buildings in `scene.json` (estimated, +/-3 m) are given owners (the nearest dwelling,
+   plus a second one of the same pair when it is about as close; a double garage is shared). The door is at the end
+   with the shorter route to the road. No garage was moved.
+5. **Drives.** An A* route over a 0.5 m clearance grid joins the car's parking place (garage forecourt, side strip or
+   front hardstanding) to the carriageway edge. Each drive has one or two parking spots, an `entry` on the road
+   edge, and a block-paved ribbon that is added to `SCENE.paths` when `houses.js` loads.
+
+## Verified and inferred
+
+Verified: the number of dwellings and per-street counts (7 / 14 / 17 / 20 / 10); footprints and pairing (OSM); house
+type of each plot where the rev O sequence matches the footprints (44 high); brick, tile and white uPVC colours,
+door colours, porch kinds and gable shapes (Street View, `artifacts/houses.png`, and the plot drawings).
+
+Inferred (also listed per record in `inferred`): which plot sits on which footprint where the labels are not
+printed on the drawing (medium, 19; low, 5: the Elder pair, the Conifer/Mulberry pair and one Maple); window counts and
+positions on rear and side walls; eaves and ridge heights from storeys; chimney positions; rear conservatories and
+lean-tos; garage position and type; which car belongs to which drive. Neither plan revision is confirmed as built.
+Residents, house numbers, the home pin and the business on the aerial are not marked.
+
+## Components (`src/engine/houses.js`)
+
+- `loc` / `faceOf` - a group's local frame (along, front, up) and its four wall quads.
+- `box` - a shaded prism with outline, used for extensions and blocks.
+- `opening` - window or door in a wall: reveal, glass, sill, head, bars, glint (fine detail only when UPX < 0.3).
+- `doorLeaf` / `surround` - panelled grey-blue door; white surround (Walnut) or round arch (Ash Terrace).
+- `porchPart` - Aspen hood on posts, Magnolia pitched hood, Elder/Conifer flat canopy, gable recess, side ramp.
+- `gableShift` - moves openings onto a projecting front gable's own wall.
+- `tilesOn` - pantile sheet on a roof plane, snow-aware; `orient` winds a plane to face up.
+- `chimney` - brick stack with cap and pots, meeting the slope.
+- `buildGroup` - brick shell with painted elevations, tiled gable roof with barge boards, front gables, dormers, chimneys;
+  parts are ordered with `planOrder`; draws only at draw time so SEASON and snow apply.
+- `buildGarage` - single-bay garage with up-and-over door, gable to the front.
+- Drives - `HOUSES.driveways` polygons appended to `SCENE.paths` (block paving).
+
+Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 23 garages).
+
+## Inventory
+
+| id | type | street | form | garage | driveway | confidence |
+|---|---|---|---|---|---|---|
+| plot-01 | Apple | Aspen Lane | detached | none | drive-01 | medium |
+| plot-02 | Maple | Aspen Lane | detached | none | drive-02 | high |
+| plot-03 | Willow | Aspen Lane | detached | gp1 | drive-03 | medium |
+| plot-04 | Maple | Maple Walk | detached | none | drive-04 | high |
+| plot-05 | Aspen | Maple Walk | detached | none | drive-05 | high |
+| plot-06 | Sycamore | Maple Walk | detached | none | drive-06 | high |
+| plot-07 | Ash | Maple Walk | semi-right (plot-08) | gp2 | drive-07 | high |
+| plot-08 | Ash | Maple Walk | semi-left (plot-07) | none | drive-08 | high |
+| plot-09 | Ash | Aspen Lane | semi-right (plot-10) | none | drive-09 | high |
+| plot-10 | Ash | Aspen Lane | semi-left (plot-09) | none | drive-10 | high |
+| plot-11 | Magnolia | Aspen Lane | semi-right (plot-12) | none | drive-11 | high |
+| plot-12 | Magnolia | Aspen Lane | semi-left (plot-11) | none | drive-12 | high |
+| plot-14 | Ash | Maple Walk | semi-right (plot-15) | none | drive-14 | medium |
+| plot-15 | Ash | Maple Walk | semi-left (plot-14) | none | drive-15 | medium |
+| plot-16 | Walnut | Maple Walk | semi-right (plot-17) | none | drive-16 | high |
+| plot-17 | Walnut | Maple Walk | semi-left (plot-16) | none | drive-17 | high |
+| plot-18 | Magnolia | Maple Walk | semi-left (plot-19) | gm3 | drive-18 | medium |
+| plot-19 | Magnolia | Maple Walk | semi-right (plot-18) | none | drive-19 | medium |
+| plot-20 | Aspen | Maple Walk | detached | none | drive-20 | high |
+| plot-21 | Walnut | Maple Walk | semi-left (plot-22) | gm1 | drive-21 | high |
+| plot-22 | Walnut | Maple Walk | semi-right (plot-21) | gm1 | drive-22 | high |
+| plot-23 | Ash | Apple Tree Lane | semi-right (plot-24) | none | drive-23 | high |
+| plot-24 | Ash | Apple Tree Lane | semi-left (plot-23) | gm2 | drive-24 | high |
+| plot-25 | Aspen | Apple Tree Lane | detached | none | drive-25 | medium |
+| plot-26 | Maple | Apple Tree Lane | detached | gm4 | drive-26 | high |
+| plot-27 | Magnolia | Apple Tree Lane | semi-right (plot-28) | gm5 | drive-27 | high |
+| plot-28 | Magnolia | Apple Tree Lane | semi-left (plot-27) | none | drive-28 | high |
+| plot-29 | Magnolia | Apple Tree Lane | semi-right (plot-30) | none | drive-29 | high |
+| plot-30 | Magnolia | Apple Tree Lane | semi-left (plot-29) | gs1 | drive-30 | high |
+| plot-31 | Maple | Apple Tree Lane | detached | none | drive-31 | high |
+| plot-32 | Conifer | Apple Tree Lane | semi-right (plot-33) | gs2 | drive-32 | low |
+| plot-33 | Mulberry | Apple Tree Lane | semi-left (plot-32) | none | drive-33 | low |
+| plot-34 | Mulberry | Apple Tree Lane | detached | gs3 | drive-34 | high |
+| plot-35 | Ash | Apple Tree Lane | semi-left (plot-36) | ga2 | drive-35 | high |
+| plot-36 | Ash | Apple Tree Lane | semi-right (plot-35) | ga1 | drive-36 | medium |
+| plot-37 | Ash | Apple Tree Lane | semi-left (plot-38) | ga4 | drive-37 | medium |
+| plot-38 | Ash | Apple Tree Lane | semi-right (plot-37) | ga4 | drive-38 | medium |
+| plot-39 | Ash | Apple Tree Lane | semi-left (plot-40) | ga7 | drive-39 | medium |
+| plot-40 | Ash | Apple Tree Lane | semi-right (plot-39) | ga7 | drive-40 | medium |
+| plot-41 | Walnut | Mulberry Lane | semi-left (plot-42) | none | drive-41 | medium |
+| plot-42 | Walnut | Mulberry Lane | semi-right (plot-41) | ga5 | drive-42 | medium |
+| plot-43 | Magnolia | Apple Tree Lane | semi-right (plot-44) | none | drive-43 | high |
+| plot-44 | Magnolia | Apple Tree Lane | semi-left (plot-43) | none | drive-44 | high |
+| plot-45 | Beech | Mulberry Lane | detached | none | drive-45 | medium |
+| plot-46 | Whitebeam | Mulberry Lane | semi-right (plot-47) | none | drive-46 | high |
+| plot-47 | Whitebeam | Mulberry Lane | semi-left (plot-46) | none | drive-47 | high |
+| plot-48 | Ash | Mulberry Lane | semi-right (plot-49) | none | drive-48 | high |
+| plot-49 | Ash | Mulberry Lane | semi-left (plot-48) | none | drive-49 | high |
+| plot-50 | Whitebeam | Mulberry Lane | semi-right (plot-51) | none | drive-50 | high |
+| plot-51 | Whitebeam | Mulberry Lane | semi-left (plot-50) | none | drive-51 | high |
+| plot-52 | Elder | Mulberry Lane | detached | none | drive-52 | low |
+| plot-53 | Elder | Mulberry Lane | terrace-end (plot-54) | none | drive-53 | low |
+| plot-54 | Ash Terrace | Mulberry Lane | terrace-mid (plot-53, plot-55) | none | drive-54 | high |
+| plot-55 | Ash Terrace | Mulberry Lane | terrace-mid (plot-54, plot-56) | none | drive-55 | high |
+| plot-56 | Ash Terrace | Mulberry Lane | terrace-mid (plot-55, plot-57) | none | drive-56 | high |
+| plot-57 | Ash Terrace | Mulberry Lane | terrace-end (plot-56) | none | drive-57 | high |
+| plot-58 | Walnut | Mulberry Lane | semi-right (plot-59) | none | drive-58 | medium |
+| plot-59 | Walnut | Mulberry Lane | semi-left (plot-58) | none | drive-59 | medium |
+| plot-60 | Maple | Walnut Lane | detached | gw1 | drive-60 | high |
+| plot-61 | Magnolia | Walnut Lane | semi-right (plot-62) | gw2 | drive-61 | high |
+| plot-62 | Magnolia | Walnut Lane | semi-left (plot-61) | none | drive-62 | high |
+| plot-63 | Magnolia | Walnut Lane | semi-right (plot-64) | gw3 | drive-63 | high |
+| plot-64 | Magnolia | Walnut Lane | semi-left (plot-63) | gw4 | drive-64 | high |
+| plot-65 | Walnut | Walnut Lane | semi-right (plot-66) | none | drive-65 | high |
+| plot-66 | Walnut | Walnut Lane | semi-left (plot-65) | none | drive-66 | high |
+| plot-67 | Walnut | Walnut Lane | semi-right (plot-68) | gw5 | drive-67 | medium |
+| plot-68 | Walnut | Walnut Lane | semi-left (plot-67) | none | drive-68 | medium |
+| plot-69 | Maple | Walnut Lane | detached | gw6 | drive-69 | low |

@@ -1,0 +1,493 @@
+{
+  "_about": "Every local fix to the OpenStreetMap-derived scene, as data. Applied by tools/map/prepare.py. All ENU coordinates are [east, north] metres from the fixed georeference origin below (NOT the plot centre), so they survive moving the plot. They were read off artifacts/mulberries.png, fitted to OSM (roundabout node 747343121 and several house corners) at 4.98 px/m, north-up; the imagery is slightly tilted, so treat positions as +/-3 m. Items marked estimated:true are estimates from the aerial / Street View, not survey data.",
+
+  "origin": { "lat": 53.5481, "lon": -0.16785 },
+
+  "fetch": { "lat": 53.54765, "lon": -0.16783, "size": 420, "reason": "OSM extract centred on the OSM link in DOCS.md; 420 m plus 60% margin comfortably covers every candidate plot." },
+
+  "plot": {
+    "lat": 53.54825, "lon": -0.167662, "size": 250, "rotate": -8,
+    "reason": "Rotation -8 (what plot.py 'auto' picks) turns the square to follow Mulberry Lane. Centre/size chosen so the whole estate, the northern green with its beck, the eastern hedge and the Butt Lane mini-roundabout with stubs of Butt Lane fit with margin, while keeping most of Cloverdale Care Home out."
+  },
+
+  "prep": { "drive": "left" },
+
+  "osm_overrides": [
+    { "ref": "way/473308285", "set": { "name": "Mulberry Lane" }, "reason": "OSM spells it 'Mullberry Lane'; the street sign and the brief say Mulberry Lane." },
+    { "ref": "way/83290045", "set": { "highway": "footway", "width": "3" }, "reason": "Unnamed highway=unclassified that runs north from the roundabout and then east along the green's north edge. The aerial shows a ~3 m unmade track beside the beck (Google labels it 'Little Beck'), not a 7 m carriageway; neighbouring ways carry public-footpath designations. Treated as a 3 m footway so no cars are routed onto it." },
+    { "ref": "way/586063896", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 (bridge over the drain) at the north-east corner; mapped highway=unclassified so prep drew a 7 m road. It is a footpath." },
+    { "ref": "way/586063897", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 continuing north-east from the green; same reason." },
+    { "ref": "way/1290946578", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 at the north-east corner of the green; same reason." }
+  ],
+
+  "_name_fixes_text": "Any remaining 'Mullberry' string in the finished scene is an error; prepare.py asserts none exists.",
+
+  "estate_zone": {
+    "ring": [[-98, -112], [-98, -2], [-70, 6], [-70, 128], [120, 128], [120, -112]],
+    "reason": "Polygon (ENU) around the estate, its green, and its boundary. Any OSM building whose footprint centre falls outside is not part of The Mulberries and is removed (each is listed in docs/map.md)."
+  },
+
+  "remove_buildings": [
+    { "ref": "way/670995797", "reason": "Cloverdale Care Home (brief: exclude)." }
+  ],
+
+  "water": [
+    {
+      "id": "beck-north", "name": "Little Beck", "width": 3.0, "estimated": true,
+      "p": [[-62, 126], [-30, 116], [20, 100], [70, 83], [103, 72]],
+      "reason": "Little Beck runs along the north edge of the green, immediately north of the track (aerial: dark trench beside the track). OSM only maps a far-off drain here. 3 m wide: a narrow beck."
+    },
+    {
+      "id": "beck-west", "name": "Little Beck", "width": 2.4, "estimated": true,
+      "p": [[-66, 128], [-70, 90], [-75, 50], [-78, 18], [-80, 4]],
+      "reason": "Little Beck continues down the west edge of the green, between the lane and the green, in the scrub/tree strip, and joins the roundabout area. Visible in the aerial as a dark channel with scrub."
+    },
+    {
+      "id": "drain-east", "name": "Eastern drain", "width": 1.6, "estimated": true,
+      "p": [[119, 62], [114, 17], [118, -48], [111, -128]],
+      "reason": "Narrow drain along the eastern hedge, just east of the public footpath (aerial: thin pale water line). Not in OSM."
+    }
+  ],
+
+  "hedges": [
+    {
+      "id": "hedge-east", "name": "Eastern hedge", "spacing": 2.4, "height": 3.2, "estimated": true,
+      "p": [[113, 64], [109, 17], [113, -48], [106, -128]],
+      "reason": "Dense hedge/scrub belt down the east edge, between the public footpath and the drain (aerial: continuous dark mottled band ~8 m wide). Drawn as a close row of small 'Hedge' trees and also exported under scene.hedges as a polyline for a continuous hedge mesh."
+    }
+  ],
+
+  "tree_clusters": [
+    {
+      "id": "green-cluster", "species": "Green tree", "centre": [-39, 49], "radius": 7.5, "count": 13, "height": [10, 12.4], "estimated": true, "seed": 11,
+      "reason": "The tight clump of slender-trunked broadleaf trees (Street View from Walnut Lane: ~12 trees, 10-12 m, slender, dark small leaves with autumn tints, bushes at the foot) at the north-west of the green. Aerial blob ~ 20 m across at this position."
+    }
+  ],
+
+  "trees": [
+    { "x": -13, "y": 62, "species": "Green tree (spreading)", "h": 11, "reason": "Lone spreading broadleaf east of the cluster, seen at the right of the Street View.", "estimated": true },
+    { "x": -53, "y": 32, "species": "Green tree", "h": 3.5, "reason": "Young sapling by the (removed) pump compound fence, Street View left.", "estimated": true },
+    { "x": -49, "y": 37, "species": "Green tree", "h": 3, "reason": "Young sapling, Street View left.", "estimated": true },
+    { "x": -57, "y": 27, "species": "Green tree", "h": 3, "reason": "Young sapling, Street View left.", "estimated": true },
+    { "x": -58, "y": 66, "species": "Green tree", "h": 5, "reason": "Scattered young tree on the green (long thin shadow in aerial).", "estimated": true },
+    { "x": -50, "y": 84, "species": "Green tree", "h": 5, "reason": "Scattered young tree on the green (shadow in aerial).", "estimated": true },
+    { "x": -30, "y": 92, "species": "Green tree", "h": 5.5, "reason": "Scattered young tree on the green (shadow in aerial).", "estimated": true },
+    { "x": -2, "y": 78, "species": "Green tree", "h": 4.5, "reason": "Scattered young tree north of Walnut Lane (shadow in aerial).", "estimated": true },
+    { "x": 20, "y": 58, "species": "Green tree", "h": 4, "reason": "Scattered young tree north of Walnut Lane (shadow in aerial).", "estimated": true }
+  ],
+
+  "beck_trees": [
+    {
+      "id": "beck-west-scrub", "species": "Beck tree", "spacing": 3.6, "height": [4.5, 7], "estimated": true, "seed": 5,
+      "p": [[-72, 124], [-76, 90], [-79, 50], [-82, 18]],
+      "reason": "Dense scrub and trees on the bank between the lane and the green along the west beck (aerial: rough dark canopy texture, ~8 m wide)."
+    },
+    {
+      "id": "beck-ne-scrub", "species": "Beck tree", "spacing": 5, "height": [3.5, 5.5], "estimated": true, "seed": 9,
+      "p": [[88, 76], [100, 68], [108, 62]],
+      "reason": "Bushes where the beck meets the eastern hedge at the north-east corner (aerial)."
+    }
+  ],
+
+  "lawns": [
+    {
+      "id": "pump-fill", "kind": "grass", "estimated": true,
+      "ring": [[-51.5, 24.3], [-47.1, 30.9], [-35.1, 23.3], [-39.5, 15.9], [-47.1, 8.8]],
+      "reason": "Grass patch over the footprint of the removed water-treatment/pumping compound, so the green stays continuous (the mapped green outline wraps around the compound)."
+    },
+    {
+      "id": "basin", "kind": "basin", "estimated": true,
+      "ring": [[56, 62], [60, 69], [70, 75], [82, 76], [92, 73], [95, 66], [90, 58], [78, 52], [66, 52], [58, 56]],
+      "reason": "The pale oval attenuation basin (dry tufted grass) at the north-east of the green; OSM does not map it. Exported as a lawn of kind 'basin' so it can be drawn paler than the green."
+    }
+  ],
+
+  "furniture": [
+    {"k": "lamp", "x": -79.4, "y": 3.3},
+    {"k": "lamp", "x": -55.9, "y": 5.7},
+    {"k": "lamp", "x": -30.4, "y": 0.5},
+    {"k": "lamp", "x": -4.7, "y": -16.0},
+    {"k": "lamp", "x": 23.8, "y": -13.7},
+    {"k": "lamp", "x": 51.8, "y": -21.0},
+    {"k": "lamp", "x": 73.6, "y": -36.6},
+    {"k": "lamp", "x": -23.4, "y": -57.0},
+    {"k": "lamp", "x": -23.4, "y": -32.0},
+    {"k": "lamp", "x": -80.3, "y": -44.2},
+    {"k": "lamp", "x": -75.0, "y": -67.0},
+    {"k": "lamp", "x": -47.0, "y": -61.0},
+    {"k": "lamp", "x": 75.1, "y": -73.5},
+    {"k": "lamp", "x": 48.1, "y": -71.7},
+    {"k": "lamp", "x": 26.0, "y": -61.7},
+    {"k": "lamp", "x": 34.6, "y": -35.3},
+    {"k": "lamp", "x": -22.4, "y": 23.2},
+    {"k": "lamp", "x": -3.6, "y": 44.8},
+    {"k": "lamp", "x": 24.3, "y": 47.9},
+    {"k": "lamp", "x": 51.5, "y": 44.4},
+    {"k": "lamp", "x": 76.6, "y": 30.5},
+    {"k": "lamp", "x": -105.4, "y": 17.4},
+    {"k": "lamp", "x": -96.1, "y": -12.3},
+    {"k": "lamp", "x": -99.8, "y": -32.4},
+    {"k": "lamp", "x": -104.5, "y": -57.3},
+    {"k": "lamp", "x": -95.2, "y": -85.9}
+  ],
+  "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
+
+  "routes": [
+    {
+      "id": "green-walk", "kind": "ped", "name": "Green walk (estimated)", "estimated": true,
+      "p": [[-46, 8], [-44, 32], [-22, 50], [10, 58], [40, 55], [60, 49], [92, 49], [105, 45]],
+      "reason": "Safe pedestrian route across the green from the Walnut Lane entrance, past the tree cluster, south of the basin to the eastern footpath. A desire line, not a mapped path: the aerial shows open mown grass."
+    }
+  ],
+
+
+  "add_buildings": [
+    {
+      "id": "gw1",
+      "type": "garage",
+      "centre": [
+        -10.1,
+        22.1
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gw2",
+      "type": "garage",
+      "centre": [
+        6.6,
+        20.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gw3",
+      "type": "garage",
+      "centre": [
+        24.6,
+        15.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gw4",
+      "type": "garage",
+      "centre": [
+        41.8,
+        11.8
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gw5",
+      "type": "garage",
+      "centre": [
+        61.1,
+        6.2
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gw6",
+      "type": "garage",
+      "centre": [
+        85.1,
+        2.8
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": -9,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga1",
+      "type": "garage",
+      "centre": [
+        39.8,
+        -35.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga2",
+      "type": "garage",
+      "centre": [
+        58.6,
+        -41.0
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga3",
+      "type": "garage",
+      "centre": [
+        56.5,
+        -47.1
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga4",
+      "type": "garage",
+      "centre": [
+        39.1,
+        -54.0
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga5",
+      "type": "garage",
+      "centre": [
+        63.0,
+        -56.5
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga6",
+      "type": "garage",
+      "centre": [
+        58.3,
+        -66.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "ga7",
+      "type": "garage",
+      "centre": [
+        39.1,
+        -67.0
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gs1",
+      "type": "garage",
+      "centre": [
+        26.1,
+        -100.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gs2",
+      "type": "garage",
+      "centre": [
+        41.6,
+        -102.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gs3",
+      "type": "garage",
+      "centre": [
+        69.1,
+        -104.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gm1",
+      "type": "garage",
+      "centre": [
+        2.6,
+        -25.8
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gm2",
+      "type": "garage",
+      "centre": [
+        5.9,
+        -35.9
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gm3",
+      "type": "garage",
+      "centre": [
+        -1.7,
+        -51.5
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gm4",
+      "type": "garage",
+      "centre": [
+        4.8,
+        -51.5
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gm5",
+      "type": "garage",
+      "centre": [
+        3.7,
+        -68.1
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gp1",
+      "type": "garage",
+      "centre": [
+        -55.8,
+        -15.0
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (Aspen Lane court). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    },
+    {
+      "id": "gp2",
+      "type": "garage",
+      "centre": [
+        -54.5,
+        -48.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (Aspen Lane court). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+    }
+  ],
+
+  "clear_quay": { "reason": "prep.py gives mapped water a stone quay coping and shade; a muddy beck/drain has banks, not quays. quay, quayShade and shore are emptied." }
+}

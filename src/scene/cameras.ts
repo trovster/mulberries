@@ -1,0 +1,43 @@
+/* Camera presets. Scene metres: x right, y up the page, origin at the plot centre (docs/map.md). The view from a camera
+   with yaw Y sits on the ground side (cos Y, sin Y) of the look-at point, so to look along a unit direction d use
+   yaw = atan2(-d.y, -d.x). Street cameras look along each street's centreline in scene.json `streets` (tests check the
+   look-at points stay on those lines). Order on the views bar: Cinematic (built in), five streets, Green space, Bird's-eye. */
+import type { Camera, View } from './types.ts';
+
+/** Yaw (degrees) that looks along direction (dx, dy). */
+export const lookAlong = (dx: number, dy: number): number => Math.round((Math.atan2(-dy, -dx) * 180) / Math.PI);
+
+const street = (id: string, label: string, name: string, x: number, y: number, along: [number, number], extra: Partial<Camera> = {}): View & { street: string } => ({
+  id,
+  label,
+  street: name,
+  camera: { yaw: lookAlong(...along), pitch: 27, zoom: 2.7, x, y, z: 3, ...extra },
+});
+
+/** Street views: `street` is the scene.json centreline the look-at point (x, y) lies on. */
+export const streetViews = [
+  street('mulberry', 'Mulberry Lane', 'Mulberry Lane', 0, -31, [0.99, -0.12]),
+  street('maple', 'Maple Walk', 'Maple Walk', -33, -55, [-0.03, 1]),
+  street('aspen', 'Aspen Lane', 'Aspen Lane', -60, -91, [1, 0.03]),
+  street('apple', 'Apple Tree Lane', 'Apple Tree Lane', 26, -62, [-0.19, 0.98]),
+  street('walnut', 'Walnut Lane', 'Walnut Lane', 0, 26, [1, 0.1]),
+];
+
+/** The northern tree cluster (about 13 slender broadleaf trees centred near (-55, 25)), as in trees.png. */
+export const greenCamera: Partial<Camera> = { yaw: -58, pitch: 28, zoom: 2.6, x: -50, y: 28, z: 5 };
+
+export const views: View[] = [
+  ...streetViews.map(({ street: _street, ...v }) => v),
+  { id: 'green', label: 'Green space', camera: greenCamera },
+];
+
+/** Cinematic starts on `iso`; the page fits the zoom to the plot, so only the angle is set. Bird's-eye is a near top-down at a fixed zoom (about 0.7 of the fitted plate) so the plate clears the views bar. */
+export const cameras = { iso: { yaw: -35, pitch: 33, x: 0, y: -4, z: 4 }, bird: { pitch: 72, zoom: 0.5, x: 0, y: 0, z: 4 } };
+
+/** Legend fly-to cameras: Homes, Streets, Trees and green space, Little Beck. */
+export const legendCameras: Record<'homes' | 'streets' | 'trees' | 'beck', Partial<Camera>> = {
+  homes: { yaw: -35, pitch: 32, zoom: 1.05, x: 0, y: -52, z: 4 },
+  streets: { yaw: -35, pitch: 58, zoom: 0.95, x: -5, y: -40, z: 2 },
+  trees: { yaw: -45, pitch: 30, zoom: 2.0, x: -45, y: 40, z: 5 },
+  beck: { yaw: -85, pitch: 34, zoom: 2.2, x: -35, y: 84, z: 1 },
+};

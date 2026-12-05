@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <rect id="tile" x=".5" y=".5" width="47" height="47" rx="10" fill="#f6f3e9" stroke="#cfcfc0"/>
+  <g id="art" stroke-width="1.7" transform="translate(0 -5)">
+    <path d="M5 37 24 29.2 43 37 24 44.8Z" fill="#a9ccaa" stroke="#507968" stroke-width="1.4"/>
+    <path d="M36 40V29" stroke="#6e4b3a" stroke-width="2.6"/>
+    <path d="M15 37 6 32.5v-10l9 4.5Z" fill="#df7a5c" stroke="#5b3a30"/>
+    <path d="M15 37 26 31.5v-10L15 27Z" fill="#b8573f" stroke="#5b3a30"/>
+    <path d="M6 22.5 15 27l-4.5-8.250Z" fill="#df7a5c" stroke="#5b3a30"/>
+    <path d="M15 27 26 21.5l-4.5-8.250-11 5.5Z" fill="#e8642f" stroke="#5b3a30"/>
+    <path d="M17.2 35.9 20.5 34.250v-6l-3.3 1.650Z" fill="#fffdf6" stroke="#5b3a30" stroke-width="1.2"/>
+    <path d="m12.3 32.650-3.6-1.8v-4l3.6 1.8Z" fill="#fceac8" stroke="#5b3a30" stroke-width="1.2"/>
+    <circle cx="36" cy="21" r="8.2" fill="#8ca879" stroke="#3f5f44"/>
+    <path d="M31.2 19.5c1-3 3.5-4.5 6-4.2" stroke="#c1ce91" stroke-width="1.8"/>
+  </g>
+</svg>
