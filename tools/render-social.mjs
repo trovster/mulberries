@@ -39,8 +39,8 @@ const FORMATS = {
   og: {
     file: 'og-image.png', width: 1200, height: 630, panel: [380, 16, 804, 598], align: 'left',
     camera: { yaw: 135, pitch: 33, zoom: 0.97, z: 0 },
-    kicker: [44, 60, 12], title: [['The', 44, 268], ['Mulberries', 44, 334]], titleSize: 62,
-    rule: [44, 366, 52, 3], url: [44, 590, 18],
+    kicker: [44, 25, 12], title: [['The', 44, 268], ['Mulberries', 44, 334]], titleSize: 62,
+    rule: [44, 366, 52, 3], url: [44, 613, 18],   // kicker cap tops and url baseline on the panel's top and bottom edges
   },
   square: {
     file: 'square-image.png', width: 1200, height: 1200, panel: [56, 330, 1088, 700], align: 'left',
@@ -49,10 +49,10 @@ const FORMATS = {
     rule: [56, 228, 72, 3], url: [56, 1148, 22],
   },
   story: {
-    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 662, 968, 930], align: 'center',
+    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 502, 968, 930], align: 'center'   /* ends above the last quarter (y 1440), left clear for story links */,
     camera: { yaw: -90, pitch: 73, zoom: 1.377, y: -2 },
-    kicker: [540, 342, 20], title: [['The Mulberries', 540, 472]], titleSize: 112,
-    rule: [504, 508, 72, 4], url: [540, 572, 30],
+    kicker: [540, 182, 20], title: [['The Mulberries', 540, 312]], titleSize: 112,
+    rule: [504, 348, 72, 4], url: [540, 412, 30],
   },
 };
 const only = opt('only');
