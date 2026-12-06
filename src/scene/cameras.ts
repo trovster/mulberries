@@ -17,7 +17,7 @@ const street = (id: string, label: string, name: string, x: number, y: number, a
 /** Street views: `street` is the scene.json centreline the look-at point (x, y) lies on. */
 export const streetViews = [
   street('mulberry', 'Mulberry Lane', 'Mulberry Lane', -0.5, -19.5, [0.99, -0.12]),
-  street('maple', 'Maple Walk', 'Maple Walk', -33.5, -43.5, [-0.03, 1]),
+  street('maple', 'Maple Walk', 'Maple Walk', -33.5, -43.5, [0.03, -1]),
   street('aspen', 'Aspen Lane', 'Aspen Lane', -60.5, -79.5, [1, 0.03]),
   street('apple', 'Apple Tree Lane', 'Apple Tree Lane', 25.5, -50.5, [-0.19, 0.98]),
   street('walnut', 'Walnut Lane', 'Walnut Lane', -0.5, 37.5, [1, 0.1]),
