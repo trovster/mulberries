@@ -97,7 +97,7 @@ export const vehicles: VehicleConfig = {
       ['Mulberry Lane', 3],
       ['Walnut Lane', 1],
       ['Maple Walk', 0],
-      ['Apple Tree Lane', 2],
+      ['Apple Tree Lane', 1],
       ['Aspen Lane', 0],
       ['Butt Lane', 0],
     ],

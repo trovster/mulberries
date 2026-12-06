@@ -50,6 +50,9 @@ def main():
         typ, id_ = o['ref'].split('/'); n = len(data['elements'])
         data['elements'] = [e for e in data['elements'] if not (e['type'] == typ and e['id'] == int(id_))]
         assert len(data['elements']) < n, f"osm removal target missing: {o['ref']}"
+    ns = C['no_sidewalk']   # named streets that get no footway (prep.py draws none for sidewalk=no, and walkers keep to the lane's edges)
+    for e in data['elements']:
+        if e['type'] == 'way' and e.get('tags', {}).get('highway') and e['tags'].get('name') in ns['streets']: e['tags']['sidewalk'] = 'no'
     for o in C.get('osm_trims', []):   # a way cut short: its first `drop` metres are removed (geometry runs first node -> last node)
         hit = [e for e in data['elements'] if e['type'] == 'way' and e['id'] == int(o['ref'].split('/')[1])]
         assert hit, f"osm trim target missing: {o['ref']}"
@@ -162,8 +165,8 @@ def main():
     bld_u = unary_union([Polygon(b['ring']) for b in kept])
 
     # 5b. road joins: two ways that meet at a bend end in flat caps, which leaves a notch on the outside of the corner (and no
-    # footway round it). A disc of the carriageway's half-width (and of the footway's) on the shared node is the round join
-    # a single way would have had.
+    # footway round it). A disc of the carriageway's half-width on the shared node is the round join a single way would have had
+    # (the spur streets have no footway, so there is none to round).
     S['corrections'] = []
     joins = C.get('road_joins', [])
     if joins:
@@ -172,7 +175,7 @@ def main():
             hit = [(e, i) for e in data['elements'] if e['type'] == 'way' and e.get('geometry') for i, n in enumerate(e['nodes']) if n == j['node']]
             assert hit, f"road join node missing: {j['node']}"
             g = hit[0][0]['geometry'][hit[0][1]]; c = Point(P(g['lat'], g['lon']))
-            road_g = unary_union([road_g, c.buffer(j['road_r'], 16)]); path_g = unary_union([path_g, c.buffer(j['path_r'], 16)])
+            road_g = unary_union([road_g, c.buffer(j['road_r'], 16)])
             S['corrections'].append({'kind': 'road_join', 'id': j['id'], 'estimated': j['estimated']})
         S['roads'] = rings(road_g); S['paths'] = rings(path_g.difference(road_g).difference(bld_u))
     # 6. water (beck, drain): added, then cut out of lawns and pavements; quays/shores cleared
@@ -194,13 +197,16 @@ def main():
             for r in rings(g): out.append({'kind': item['kind'], 'r': r} if kindkey else r)
         S[key] = out
     cut('paths'); cut('lawns', True)
-    for pc in C.get('path_cuts', []):   # footway stretches replaced by something else (a hedge): their ENU quad is cut out of the paths
-        S['paths'] = rings(unary_union([poly_of(r) for r in S['paths']]).difference(Polygon(Ts(pc['ring']))))
-        S['corrections'].append({'kind': 'path_cut', 'id': pc['id'], 'estimated': pc['estimated']})
     # lawn patches (after cutting water so they don't re-fill it)
     for l in C['lawns']:
         g = Polygon(Ts(l['ring'])).intersection(SQ).difference(water).difference(bld_u)
         S['lawns'] += [{'kind': l['kind'], 'r': r} for r in rings(g)]; S['corrections'].append({'kind': 'lawn', 'id': l['id'], 'estimated': l['estimated']})
+    # the footways that went (no_sidewalk) become grass verge: the ground out to 9 m from each spur carriageway's edge, so no bare ground shows where a footway was.
+    # Gardens, drives and fences are drawn over it, so it shows only where no plot reaches the road.
+    stub = [LineString([P(g['lat'], g['lon']) for g in e['geometry']]) for e in data['elements'] if e['type'] == 'way' and f"way/{e['id']}" in ns['ways']]
+    verge = unary_union([g.buffer(3.5 + 9.0) for g in [*stub, *(g for n in ns['streets'] for g in named[n])]]).intersection(SQ)
+    verge = verge.difference(unary_union([poly_of(r) for r in S['roads']])).difference(bld_u).difference(water)
+    S['lawns'] += [{'kind': 'verge', 'r': r} for r in rings(verge)]; S['corrections'].append({'kind': 'lawn', 'id': 'no-sidewalk-verge', 'estimated': True})
     # 7. trees. Drop prep's scattered 'Woodland' trees that fall in the new water; then add ours.
     S['trees'] = [t for t in S['trees'] if not water.buffer(1).contains(Point(t[0], t[1]))]
     have = [Point(t[0], t[1]) for t in S['trees']]
@@ -243,12 +249,12 @@ def main():
 
     # explicit illustrative street lamps (tools/map/lamps.py wrote them into corrections.json). With any lamp present the
     # kit skips its own 24 m auto-lamps along every pedestrian route (green, north track).
-    paths_u = unary_union([poly_of(r) for r in S['paths']])
+    paths_u = unary_union([poly_of(r) for r in S['paths']]); roads_u = unary_union([poly_of(r) for r in S['roads']])   # lamps stand on a footway or, where there is none, at the road's edge
     S['furniture'] = []
     for f in C.get('furniture', []):
         x, y = T((f['x'], f['y']))
         if not SQ.contains(Point(x, y)): continue   # outside the plot (it can be moved)
-        assert not bld_u.contains(Point(x, y)) and (f['k'] != 'lamp' or paths_u.contains(Point(x, y))), f'furniture off the footway or inside a building: {f}'
+        assert not bld_u.contains(Point(x, y)) and (f['k'] != 'lamp' or (not roads_u.contains(Point(x, y)) and paths_u.union(roads_u).buffer(1.5).contains(Point(x, y)))), f'furniture in the road, off the footway or inside a building: {f}'
         S['furniture'].append({'k': f['k'], 'x': r2(x), 'y': r2(y), **({'a': r2(f['face'] - C['plot']['rotate'])} if 'face' in f else {})})   # a: facing, scene degrees
     if S['furniture']: S['corrections'].append({'kind': 'furniture', 'count': len(S['furniture']), 'estimated': True})
 

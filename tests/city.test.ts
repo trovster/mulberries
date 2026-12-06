@@ -164,6 +164,24 @@ test('block paving: Walnut, Maple and Apple Tree Lane from their ends to Mulberr
   assert.ok(inAny(bend, sc.pave), 'Maple Walk keeps its paving round the bend');
 });
 
+test('footways only along Mulberry Lane and Butt Lane (both sides); the four spur streets have none, and Mulberry Lane\'s runs on past each junction mouth', () => {
+  const sc = real as unknown as { paths: Pt[][][]; streets: { name: string; p: Pt[] }[] };
+  const side = (p: Pt[], i: number, o: number): Pt => {   // a point o m to the left of segment i's midpoint (negative: right), mid-footway at 4.4 (Mulberry Lane) or 6 (Butt Lane)
+    const [a, b] = [p[i], p[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(a[0] + b[0]) / 2 - ((b[1] - a[1]) / d) * o, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / d) * o];
+  };
+  const segs = (names: string[]): [Pt[], number][] => sc.streets.filter((s) => names.includes(s.name)).flatMap((s) => s.p.slice(0, -1).map((_, i) => [s.p, i] as [Pt[], number]));
+  const main = segs(['Mulberry Lane', 'Butt Lane']).map(([p, i]) => side(p, i, 0));
+  for (const [name, w] of [['Mulberry Lane', 4.4], ['Butt Lane', 6]] as const) for (const [p, i] of segs([name])) {
+    if (Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) < 20) continue;   // short bends and the roundabout stub
+    for (const o of [w, -w]) assert.ok(inAny(side(p, i, o), sc.paths), `no ${name} footway ${o} m off ${p[i]}`);
+  }
+  for (const [p, i] of segs(['Maple Walk', 'Aspen Lane', 'Apple Tree Lane', 'Walnut Lane'])) {
+    if (main.some((m) => Math.hypot(m[0] - p[i][0], m[1] - p[i][1]) < 12)) continue;   // the junction mouth is Mulberry Lane's
+    for (const o of [4.4, -4.4]) assert.ok(!inAny(side(p, i, o), sc.paths), `a footway beside a spur street at ${p[i]}`);
+  }
+});
+
 test('Aspen Lane has no road markings (Butt Lane keeps its centre line); the western hedge is one unbroken run clear of every road', () => {
   const sc = real as unknown as { centerlines: { name: string; p: Pt[] }[]; streets: { name: string; p: Pt[] }[]; hedges: { id: string; p: Pt[] }[]; trees: [number, number, number, string][]; species: string[]; roads: Pt[][][] };
   assert.ok(!sc.centerlines.some((l) => l.name === 'Aspen Lane'), 'Aspen Lane has no centre line');

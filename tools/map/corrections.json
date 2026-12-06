@@ -58,23 +58,20 @@
 
   "road_joins": [
     {
-      "id": "maple-aspen-bend", "node": 4678316023, "road_r": 3.5, "path_r": 5.3, "estimated": true,
-      "reason": "Maple Walk and Aspen Lane are two OSM ways that meet at one node, a 60 degree bend with no junction. Each ends in a flat cap, so the carriageway had a notch on the outside of the corner (a sharp step in the kerb), the footway stopped short with a pointed end, and the kerb line jogged. A disc at the shared node of the carriageway's half-width (3.5 m) and the footway's outer edge (5.3 m) rounds it as a single way would. Fixes the 'road needs fixing on the Maple Walk corner' report."
+      "id": "maple-aspen-bend", "node": 4678316023, "road_r": 3.5, "estimated": true,
+      "reason": "Maple Walk and Aspen Lane are two OSM ways that meet at one node, a 60 degree bend with no junction. Each ends in a flat cap, so the carriageway had a notch on the outside of the corner (a sharp step in the kerb), the footway stopped short with a pointed end, and the kerb line jogged. A disc at the shared node of the carriageway's half-width (3.5 m) rounds it as a single way would (the footway disc, 5.3 m, went with the footways: see no_sidewalk). Fixes the 'road needs fixing on the Maple Walk corner' report."
     },
     {
-      "id": "apple-service-bend", "node": 4678316020, "road_r": 2.1, "path_r": 2.1, "estimated": true,
+      "id": "apple-service-bend", "node": 4678316020, "road_r": 2.1, "estimated": true,
       "reason": "Apple Tree Lane (7 m) turns north into its service stub (4.2 m) at one shared node: the same flat-cap notch on the outside of the corner. Rounded with a disc of the stub's half-width."
     }
   ],
 
-  "path_cuts": [
-    {
-      "id": "aspen-north-footway",
-      "ring": [[-61.57, -57.33], [-36.04, -58.9], [-37.02, -65.83], [-62.41, -63.27]],
-      "estimated": true,
-      "reason": "Owner's brief: bushes instead of a footpath along the north side of Aspen Lane's straight, from plot-02's east boundary to the Maple Walk corner. The footway there is cut out of the paths (ENU quad, a little wider than the strip, clear of plot-02's own frontage and of Maple Walk's footway); hedge-aspen-north takes its place."
-    }
-  ],
+  "no_sidewalk": {
+    "streets": ["Maple Walk", "Aspen Lane", "Apple Tree Lane", "Walnut Lane"],
+    "ways": ["way/888061223"],
+    "reason": "Owner's brief: no pavement except along Mulberry Lane (and the main road, Butt Lane, outside the estate). The four spur streets are shared surfaces (herringbone block paving; Aspen Lane tarmac) with no footway on either side: their OSM ways are tagged sidewalk=no, so prep.py draws none, and Mulberry Lane's footway runs on past each junction mouth. The ground within 9 m of each of these roads, and of Apple Tree Lane's unnamed service stub (`ways`, which never had a footway), is grass verge, so the land beside the road runs to its edge; gardens, drives and fences are drawn over it. Replaces the earlier aspen-north-footway cut; hedge-aspen-north stands on that side."
+  },
   "road_narrowings": [
     {
       "id": "aspen-north-narrow",
@@ -105,7 +102,7 @@
       "border": true,
       "estimated": true,
       "p": [[-61.9, -60.35], [-58.55, -60.96], [-54.64, -61.92], [-50.74, -62.87], [-48.17, -63.28]],
-      "reason": "Owner's brief: bushes along the north side of Aspen Lane's straight in place of the footpath (path_cuts aspen-north-footway), from the east side of plot-02 to the Maple Walk corner: a low bushy row (about 2 m) on the old footway, its crowns just clear of the kerb. It is a garden boundary (border): the gardens end at it and no fence runs beside it. Drives are routed round hedges, so no drive crosses it. Line and species estimated."
+      "reason": "Owner's brief: bushes along the north side of Aspen Lane's straight in place of the footpath (no_sidewalk), from the east side of plot-02 to the Maple Walk corner: a low bushy row (about 2 m) on the old footway, its crowns just clear of the kerb. It is a garden boundary (border): the gardens end at it and no fence runs beside it. Drives are routed round hedges, so no drive crosses it. Line and species estimated."
     }
   ],
 
@@ -182,28 +179,28 @@
     {"k": "lamp", "x": 23.8, "y": -13.7},
     {"k": "lamp", "x": 49.9, "y": -20.5},
     {"k": "lamp", "x": 76.1, "y": -27.3},
-    {"k": "lamp", "x": -32.8, "y": -53.1},
-    {"k": "lamp", "x": -23.4, "y": -32.0},
-    {"k": "lamp", "x": -76.7, "y": -44.7},
-    {"k": "lamp", "x": -71.1, "y": -67.9},
-    {"k": "lamp", "x": -47.6, "y": -70.6},
-    {"k": "lamp", "x": 74.5, "y": -83.0},
-    {"k": "lamp", "x": 48.1, "y": -71.7},
-    {"k": "lamp", "x": 26.2, "y": -65.7},
-    {"k": "lamp", "x": 34.6, "y": -35.3},
-    {"k": "lamp", "x": -22.5, "y": 23.3},
-    {"k": "lamp", "x": -3.6, "y": 44.8},
-    {"k": "lamp", "x": 23.6, "y": 38.4},
-    {"k": "lamp", "x": 51.5, "y": 44.4},
-    {"k": "lamp", "x": 76.6, "y": 30.5},
+    {"k": "lamp", "x": -32.1, "y": -53.1},
+    {"k": "lamp", "x": -24.2, "y": -34.2},
+    {"k": "lamp", "x": -77.6, "y": -44.6},
+    {"k": "lamp", "x": -68.7, "y": -67.5},
+    {"k": "lamp", "x": -47.6, "y": -69.9},
+    {"k": "lamp", "x": 76.2, "y": -82.4},
+    {"k": "lamp", "x": 48.0, "y": -72.5},
+    {"k": "lamp", "x": 27.6, "y": -68.2},
+    {"k": "lamp", "x": 33.7, "y": -35.1},
+    {"k": "lamp", "x": -23.0, "y": 23.9},
+    {"k": "lamp", "x": -3.4, "y": 44.1},
+    {"k": "lamp", "x": 23.7, "y": 39.3},
+    {"k": "lamp", "x": 51.4, "y": 43.6},
+    {"k": "lamp", "x": 76.7, "y": 31.3},
     {"k": "lamp", "x": -102.9, "y": -0.3},
     {"k": "lamp", "x": -84.2, "y": -18.2},
     {"k": "lamp", "x": -101.9, "y": -42.7},
     {"k": "lamp", "x": -106.3, "y": -69.7},
-    {"k": "lamp", "x": -31.0, "y": -70.3, "estimated": true, "reason": "Hand-placed (owner's brief): the lamp at the top of Maple Walk's corner, on the back of the footway in front of the semi-detached pair plot-14/plot-15 where Maple Walk bends into Aspen Lane, on the line of the pair's party wall. Not surveyed."},
+    {"k": "lamp", "x": -31.2, "y": -69.5, "estimated": true, "reason": "Hand-placed (owner's brief): the lamp at the top of Maple Walk's corner, at the road's edge (the footway there is gone, see no_sidewalk) in front of the semi-detached pair plot-14/plot-15 where Maple Walk bends into Aspen Lane, on the line of the pair's party wall. Not surveyed."},
     {"k": "bench-large", "x": -72.1, "y": -8.4, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, midway along the green's frontage, 2 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."}
   ],
-  "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
+  "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway (Mulberry Lane, Butt Lane) or, on the four spur streets that have none (no_sidewalk), at the road's edge just off the carriageway, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
 
   "routes": [
     {

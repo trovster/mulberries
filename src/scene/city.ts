@@ -159,7 +159,7 @@ export const city: City = {
     },
     {
       title: 'Streets and surfaces',
-      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways; the spur roads are specified in block paving. Walnut Lane, Maple Walk and Apple Tree Lane are drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb (the colours come from the Walnut Lane street photo); Maple Walk keeps its paving round the corner, where Aspen Lane turns to plain tarmac with no road markings. Mulberry Lane and Butt Lane stay tarmac too; only Butt Lane has a dashed white centre line.',
+      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways, and so is Mulberry Lane, the only street in the estate with pavements; the four spur roads have no footways at all, only a shared surface that the gardens, drives and verges meet at the kerb, specified in block paving (Aspen Lane is tarmac). Walnut Lane, Maple Walk and Apple Tree Lane are drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb (the colours come from the Walnut Lane street photo); Maple Walk keeps its paving round the corner, where Aspen Lane turns to plain tarmac with no road markings. Mulberry Lane and Butt Lane stay tarmac too; only Butt Lane has a dashed white centre line.',
       links: [{ label: 'Design and access statement', url: planning }],
     },
     {

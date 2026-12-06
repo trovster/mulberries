@@ -6,7 +6,7 @@
 Why explicit: with no mapped lamps the Pocket City kit puts one every 24 m along EVERY pedestrian route, including the
 green's north track, the north footway and the walk across the green, none of which are lit. A scene with any `lamp`
 furniture skips that. Lamps go on the estate streets and the Butt Lane approach only: a slim column at the back of the
-footway, ~27 m apart, alternating sides where both have a footway, clear of drive mouths, junction corners and the
+footway (at the road's edge on the no_sidewalk streets), ~27 m apart, alternating sides where both have a footway, clear of drive mouths, junction corners and the
 roundabout. Positions are illustrative, not surveyed. prepare.py just converts the ENU numbers this writes.
 """
 import json, math, os
@@ -31,13 +31,17 @@ for s in S['streets']: streets.setdefault(s['name'], []).append(LineString(s['p'
 rb = unary_union([a.intersection(b) for a in streets['Butt Lane'] for b in streets['Mulberry Lane']]).centroid
 
 
-def footway(line, s, side):
-    """Point at the back of the footway on one side of `line` at arc length s (None if there is no footway there)."""
+def footway(line, s, side, edge=False):
+    """Point at the back of the footway on one side of `line` at arc length s (None if there is no footway there; with `edge`, a street
+    without footways (no_sidewalk): the point just off the carriageway)."""
     p, q = line.interpolate(s), line.interpolate(min(s + 0.5, line.length))
     if q.distance(p) < 1e-6: q = line.interpolate(s - 0.5); p, q = q, p
     tx, ty = q.x - p.x, q.y - p.y; m = math.hypot(tx, ty); nx, ny = -ty / m * side, tx / m * side
     ts = [t / 10 for t in range(0, 90)]
     inside = [t for t in ts if paths.contains(Point(p.x + nx * t, p.y + ny * t)) and not roads.contains(Point(p.x + nx * t, p.y + ny * t))]
+    if not inside and edge:
+        t = next((t for t in ts if not roads.contains(Point(p.x + nx * t, p.y + ny * t))), None)
+        return None if t is None or t > 6 else Point(p.x + nx * (t + INSET + 0.05), p.y + ny * (t + INSET + 0.05))
     if not inside: return None
     t0 = inside[0]
     if t0 > 6: return None   # not the footway beside this carriageway
@@ -58,7 +62,7 @@ for name, lines in streets.items():
                 for side in ((1, -1) if k % 2 == 0 else (-1, 1)):   # alternate; fall back to the other side
                     ss = s + nudge
                     if not 3 < ss < line.length - 3: continue
-                    pt = footway(line, ss, side)
+                    pt = footway(line, ss, side, name in C['no_sidewalk']['streets'])
                     if (pt is None or bad.contains(pt) or pt.distance(rb) < ROUNDABOUT or pt.distance(others) < JUNCTION
                             or any(pt.distance(l) < MIN_GAP for l in lamps)): continue
                     lamps.append(pt); who.append(name); done = True; break
