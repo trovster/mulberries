@@ -49,10 +49,10 @@ const FORMATS = {
     rule: [56, 228, 72, 3], url: [56, 1148, 22],
   },
   story: {
-    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 650, 968, 930], align: 'center',
+    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 662, 968, 930], align: 'center',
     camera: { yaw: -90, pitch: 73, zoom: 1.377, y: -2 },
-    kicker: [540, 330, 20], title: [['The Mulberries', 540, 460]], titleSize: 112,
-    rule: [504, 496, 72, 4], url: [540, 560, 30],
+    kicker: [540, 342, 20], title: [['The Mulberries', 540, 472]], titleSize: 112,
+    rule: [504, 508, 72, 4], url: [540, 572, 30],
   },
 };
 const only = opt('only');
