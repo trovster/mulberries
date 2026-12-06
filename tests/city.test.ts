@@ -1,9 +1,12 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import scene from '../src/scene/scene.json' with { type: 'json' };
 import { city } from '../src/scene/city.ts';
 import { validateCity } from '../src/scene/validate.ts';
-import { streetViews as streetViewsData } from '../src/scene/cameras.ts';
+import { cameras, northYaw, streetViews as streetViewsData } from '../src/scene/cameras.ts';
+import { composeSeason } from '../src/scene/seasonKey.ts';
 import { inAny, type Pt } from '../src/scene/journeys.ts';
 import type { City, SceneData } from '../src/scene/types.ts';
 
@@ -16,25 +19,18 @@ test('the shipped city config validates against the shipped scene', () => {
   assert.deepEqual(problems, []);
 });
 
-test('snow is a sub-season of winter and never in the months table', () => {
-  const snow = city.seasons.find((s) => s.sub);
-  assert.equal(snow?.sub, 'winter');
-  assert.ok(!city.months.includes(snow!.id));
+test('rain (autumn) and snow (winter) are sub-seasons and never in the months table', () => {
+  const subs = city.seasons.filter((s) => s.sub);
+  assert.deepEqual(subs.map((s) => [s.id, s.sub]), [['rain', 'autumn'], ['snow', 'winter']]);
+  for (const s of subs) assert.ok(!city.months.includes(s.id));
+  const rain = subs[0];
+  assert.equal(rain.wet && rain.umbrellas && rain.wx === 'rain', true);
   assert.equal(city.timezone, 'Europe/London');
 });
 
 test('UK plates: white front, yellow rear', () => {
   assert.equal(city.vehicles?.frontPlate, '#f2f2ee');
   assert.match(city.vehicles?.plate ?? '', /^#f[0-9a-f]c/i);
-});
-
-test('an unsourced season note fails', () => {
-  const c = clone();
-  c.seasons[0].note = { text: 'Lovely.', source: '', url: '' };
-  assert.match(validateCity(c, stub).problems.join('\n'), /season "spring" needs a note/);
-  const d = clone();
-  delete (d.seasons[1] as Partial<(typeof d.seasons)[number]>).note;
-  assert.match(validateCity(d, stub).problems.join('\n'), /season "summer" needs a note/);
 });
 
 test('a view or legend row without a camera fails', () => {
@@ -46,7 +42,7 @@ test('a view or legend row without a camera fails', () => {
   assert.match(p, /legend "Y" needs a camera/);
 });
 
-test('months must be 12 known ids and may not name snow', () => {
+test('months must be 12 known ids and may not name a sub-season', () => {
   const c = clone();
   c.months = c.months.slice(0, 11);
   assert.match(validateCity(c, stub).problems.join('\n'), /12 season ids/);
@@ -98,11 +94,46 @@ test('legend: four rows with cameras; counts match the scene', () => {
   assert.equal(Number(rows[2].count), sc.trees.length);
 });
 
-test('every season note fits the card: at most 140 characters, with source and url', () => {
-  for (const s of city.seasons) {
-    assert.ok(s.note.text.length <= 140, `${s.id}: ${s.note.text.length} chars`);
-    assert.match(s.note.url, /^https:\/\//);
-  }
+test('the Notes dialog has a source link for every credit', () => {
+  assert.ok(city.credits!.length > 0 && city.credits!.every((c) => /^https:\/\//.test(c.url)));
+});
+
+test('Cinematic is a symmetric diamond, Bird’s-eye is square-on with north nearly up', () => {
+  // Cinematic: 45 degrees to the plot's edges (45 + a multiple of 90), on the side opposite the old yaw of -35.
+  assert.equal(((cameras.iso.yaw - 45) % 90 + 90) % 90, 0);
+  assert.equal(cameras.iso.yaw, 135);
+  // Bird's-eye: a multiple of 90 (plot edges parallel to the screen), the needle painter.js draws within 10 degrees of vertical.
+  assert.equal(Math.abs(cameras.bird.yaw) % 90, 0);
+  assert.ok(cameras.bird.pitch >= 72 && cameras.bird.pitch <= 74);
+  const north = (real.meta.north as number[]) ?? [0, 1, 0];
+  const needle = (yaw: number, pitch: number) => {
+    // painter.js: the needle is atan2 of the screen-space north (Dv: right and down), plus 90 degrees.
+    const t = (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180;
+    const right = -Math.sin(t) * north[0] + Math.cos(t) * north[1];
+    const down = Math.sin(p) * (Math.cos(t) * north[0] + Math.sin(t) * north[1]);
+    return (Math.atan2(down, right) * 180) / Math.PI + 90;
+  };
+  assert.ok(Math.abs(needle(cameras.bird.yaw, cameras.bird.pitch)) < 10);
+  const y = northYaw(north);
+  assert.ok(Math.abs(needle(y, 33)) < 1e-9 && Math.abs(needle(y, 73)) < 1e-9, `north yaw ${y}`);
+});
+
+test('the season string the page sends is the one the worker splits', () => {
+  assert.equal(composeSeason('autumn', false, false), 'autumn');
+  assert.equal(composeSeason('rain', true, false), 'rain+night');
+  assert.equal(composeSeason('summer', false, true), 'summer+lights');
+  assert.equal(composeSeason('winter', true, true), 'winter+night+lights');
+  // Run src/engine/sky.js against a stand-in kit: it must hand the kit the plain id and set the dusk and home-light flags.
+  const kit: string[] = [];
+  const ctx = vm.createContext({ kit });
+  vm.runInContext('let SEASON={},SEASON_ID=null;function setSeason(id){kit.push(id);SEASON={id};SEASON_ID=id}', ctx);
+  vm.runInContext(fs.readFileSync(new URL('../src/engine/sky.js', import.meta.url), 'utf8'), ctx);
+  const run = (key: string) => JSON.parse(vm.runInContext(`setSeason(${JSON.stringify(key)});JSON.stringify([SEASON.night??null,SEASON.litShare??null,SEASON.homeLights,SEASON_ID])`, ctx)) as unknown[];
+  const night = run('rain+night+lights');
+  assert.deepEqual([...kit], ['rain']);
+  assert.ok((night[0] as number) >= 0.8 && (night[0] as number) <= 1 && typeof night[1] === 'number');
+  assert.deepEqual([night[2], night[3]], [true, 'rain+night+lights']);
+  assert.deepEqual(run('autumn'), [null, null, false, 'autumn']);
 });
 
 test('the hedge is hawthorn: blossom, autumn and winter colours; the scene has a rule for every species', () => {

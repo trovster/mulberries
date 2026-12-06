@@ -24,8 +24,6 @@ export function validateCity(city: City, scene: SceneData): Validation {
     }
     if (ids.has(s.id)) problems.push(`duplicate season id ${s.id}`);
     ids.add(s.id);
-    const n = s.note;
-    if (!(n?.text && n.source && n.url)) problems.push(`season "${s.id}" needs a note with text, source and url (only sourced facts go on the card)`);
   }
 
   const subs = new Set<string>();
@@ -36,7 +34,7 @@ export function validateCity(city: City, scene: SceneData): Validation {
   }
   const months = city.months;
   if (!months || months.length !== 12 || months.some((m) => !ids.has(m))) problems.push('months must list 12 season ids, January first');
-  else if (months.some((m) => subs.has(m))) problems.push('months must not contain a sub-season such as snow (winter always starts without snow)');
+  else if (months.some((m) => subs.has(m))) problems.push('months must not contain a sub-season such as snow or rain (winter always starts without snow)');
   if (!city.timezone) problems.push('city needs a timezone (the opening season follows the local month)');
 
   // Seasons must look different. A season shows through what it changes on screen; leaves only count where trees shed them.

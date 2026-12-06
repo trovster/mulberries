@@ -6,7 +6,8 @@
 //
 //   --url URL          page to open (default: serve dist/ with `vite preview`; builds first if dist/ is missing)
 //   --view id,id       views to shoot (default cine). Any id on the page: cine, bird, street ids, green ...
-//   --season id,id     seasons to shoot (default: the page's opening season); `snow` is winter + snow
+//   --season id,id     seasons to shoot (default: the page's opening season); `rain` is autumn + rain, `snow` is winter + snow
+//   --night            shoot at night (the Night option; lamps lit)
 //   --yaw/--pitch N    free camera angles for the shot (switches to a free view)
 //   --zoom K           multiply the view's own zoom by K
 //   --time T           fixed simulation time in seconds (default 0): frames are deterministic
@@ -160,6 +161,7 @@ const shots = [];
 if (ready) {
   for (const s of seasons.length ? seasons : [null]) {
     if (s) await ev(`__pocket.selectSeason(${JSON.stringify(s)})`);
+    if (flag('night')) await ev(`__pocket.setNight(true)`);
     for (const v of views) {
       await ev(`__pocket.setView(${JSON.stringify(v)},{snap:true});__pocket.setPlay(false)`);
       if (yaw !== null || pitch !== null || zoom !== null) {
@@ -169,7 +171,7 @@ if (ready) {
       await sleep(150);
       await waitFor(`window.__pocket.state.idle`, 30000, `the ${v} frame`);
       const shot = await send('Page.captureScreenshot', { format: 'png' });
-      const name = path.join(out, `mulberries${s ? '-' + s : ''}-${v}${yaw !== null ? '-yaw' + yaw : ''}${pitch !== null ? '-pitch' + pitch : ''}${zoom ? '-x' + zoom : ''}.png`);
+      const name = path.join(out, `mulberries${s ? '-' + s : ''}${flag('night') ? '-night' : ''}-${v}${yaw !== null ? '-yaw' + yaw : ''}${pitch !== null ? '-pitch' + pitch : ''}${zoom ? '-x' + zoom : ''}.png`);
       fs.writeFileSync(name, Buffer.from(shot.result.data, 'base64'));
       shots.push(name);
     }

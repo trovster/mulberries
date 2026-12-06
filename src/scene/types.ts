@@ -14,16 +14,10 @@ export interface Camera {
   z: number;
 }
 
-export interface SeasonNote {
-  text: string;
-  source: string;
-  url: string;
-}
-
 export interface Season extends Open {
   id: string;
   label: string;
-  /** Set on a sub-season (snow): the season whose chip it belongs to. It is never in `months`. */
+  /** Set on a sub-season (snow, rain): the season whose chip it belongs to. It is never in `months`. */
   sub?: string;
   leaves?: 'spring' | 'summer' | 'autumn' | 'bare' | 'blossom';
   wet?: boolean;
@@ -33,7 +27,6 @@ export interface Season extends Open {
   wx?: 'rain' | 'drizzle' | 'snow' | 'fluff';
   crowd?: number;
   grass?: Colour;
-  note: SeasonNote;
 }
 
 export interface View {
@@ -171,8 +164,6 @@ export interface City extends Open {
   /** Browser tab title; the static page title is set in index.html. */
   title?: string;
   region?: string;
-  place?: string;
-  flag?: string;
   timezone: string;
   level?: number;
   styles: { default: Style; rules?: StyleRule[] };
@@ -191,7 +182,7 @@ export interface City extends Open {
   /** No occasions are configured; the page hides the "Special scenes" menu. */
   occasionLabel?: string;
   occasions?: Season[];
-  /** Twelve season ids, January first. Never contains a sub-season such as snow. */
+  /** Twelve season ids, January first. Never contains a sub-season such as snow or rain. */
   months: string[];
   cameras?: { iso?: Partial<Camera>; bird?: Partial<Camera> };
   views?: View[];
@@ -207,6 +198,10 @@ export interface SceneData extends Open {
     lon: number;
     size: number;
     rotation: number;
+    /** Half the plate side, metres. */
+    half?: number;
+    /** Unit vector of true north in scene metres. */
+    north?: [number, number, number];
     osm_base?: string;
     drive?: 'left' | 'right';
   } & Open;
