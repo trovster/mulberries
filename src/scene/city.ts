@@ -1,6 +1,6 @@
 /* The Mulberries: everything about the place that the map does not say. Colours, seasons, planting, cameras, legend,
-   notes and credits are set here; house styles are owned by src/scene/houses*.ts. Season notes are sourced facts
-   (docs/research.md section 7); anything not sourced is illustrative and says so in the field notes. */
+   notes and credits are set here; house styles are owned by src/scene/houses*.ts. Anything not sourced is
+   illustrative and says so in the Notes dialog. */
 import type { City } from './types.ts';
 import { cameras, legendCameras, views } from './cameras.ts';
 import { defaultTree, extraTrees, treeRules } from './planting.ts';
@@ -13,16 +13,13 @@ const { homes: _homes, ...journeys } = buildJourneys(scene as unknown as Journey
 
 const metSeasons = 'https://www.metoffice.gov.uk/weather/learn-about/weather/seasons/what-are-meteorological-seasons';
 const metCleethorpes = 'https://www.metoffice.gov.uk/research/climate/maps-and-data/location-specific-long-term-averages/gcxbxk6cs';
-const metSnow = 'https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/snow';
 const planning = 'https://planninganddevelopment.nelincs.gov.uk/online-applications/applicationDetails.do?activeTab=summary&keyVal=N0XCA9LJKAZ00';
 const snape = 'https://www.snapeproperties.co.uk/blog/2019/3/14/the-mulberries';
-const note = (text: string, url = metCleethorpes, source = 'Met Office') => ({ text, source, url });
 
 export const city: City = {
   name: 'The Mulberries',
   title: 'The Mulberries, Laceby',
   region: 'Laceby · North East Lincolnshire',
-  place: 'Mulberry Lane × Butt Lane roundabout',
   timezone: 'Europe/London',
   level: 2.6,
 
@@ -85,7 +82,6 @@ export const city: City = {
       grass: '#8fc94e',
       crowd: 0.2,
       dress: { colours: ['#9bc3d9', '#e6aea0', '#c8d99c', '#f1e3b8', '#e7e0d0'], share: 0.55 }, // light jackets
-      note: note('Sunshine at Cleethorpes climbs from 121 hours in March to 210 hours in May (1991-2020 average).'),
     },
     {
       id: 'summer',
@@ -94,7 +90,6 @@ export const city: City = {
       grass: '#82b848', // a touch drier, mid green
       crowd: 0.25,
       dress: { colours: ['#f4efe3', '#f2d27a', '#ee9a82', '#8fc9d8', '#f6f6f2', '#a8d08a'], share: 0.85 }, // T-shirts
-      note: note('July is the warmest month at Cleethorpes, with an average daily high of 21.1°C (1991-2020).'),
     },
     {
       id: 'autumn',
@@ -105,7 +100,6 @@ export const city: City = {
       coats: true,
       grass: '#8da84a',
       crowd: 0.18,
-      note: note('November is Cleethorpes’ wettest month: about 63 mm of rain on 12.8 days (1991-2020).'),
     },
     {
       id: 'winter',
@@ -114,7 +108,18 @@ export const city: City = {
       coats: true,
       grass: '#b0b57a', // straw, dull green lawn
       crowd: 0.14,
-      note: note('Cleethorpes averages 25 air frosts a year, most in December and January (1991-2020).'),
+    },
+    {
+      id: 'rain',
+      label: 'Rain',
+      sub: 'autumn',
+      leaves: 'autumn',
+      wet: true,
+      umbrellas: true,
+      wx: 'rain',
+      coats: true,
+      grass: '#8da84a',
+      crowd: 0.12,
     },
     {
       id: 'snow',
@@ -125,7 +130,6 @@ export const city: City = {
       wx: 'snow',
       coats: true,
       crowd: 0.12,
-      note: note('Snow often falls without settling: the UK averages 13.0 days of lying snow a year (1991-2020).', metSnow),
     },
   ],
   months: ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'],
@@ -178,7 +182,7 @@ export const city: City = {
     },
     {
       title: 'Seasons',
-      text: 'Spring, summer and winter follow the Met Office’s meteorological seasons. The weather figures come from Cleethorpes, about 10 km away; Laceby’s own snow days were not found, so snow is an optional winter scene. Leaf and blossom timing are illustrative.',
+      text: 'The seasons follow the Met Office’s meteorological seasons, and the months are matched to them. Climate averages come from Cleethorpes, about 10 km away; Laceby’s own were not found, so rain and snow are optional autumn and winter scenes. Day and night, lit windows and lamps, and leaf and blossom timing are illustrative.',
       links: [
         { label: 'Met Office seasons', url: metSeasons },
         { label: 'Cleethorpes averages', url: metCleethorpes },

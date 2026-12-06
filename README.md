@@ -2,15 +2,16 @@
 
 An interactive, hand-drawn isometric miniature of The Mulberries, a housing estate in Laceby, North East Lincolnshire, built on the [Pocket City](https://april-zhu.com/pocketcity) drawing kit. Turn it, zoom it, fly to the homes, streets, trees and Little Beck, and watch the seasons and the traffic.
 
-It is one static page with no backend or public API, prepared for [mulberries.trovster.com](https://mulberries.trovster.com) on GitHub Pages. The warm paper and fine ink look is Pocket City's own; the estate data comes from OpenStreetMap with local corrections, and the houses are individual replicas built from a researched inventory. Rear and side details that no reference shows are inferred, and the field notes say so. Street lamps, people, cars and their journeys are illustrative. No residents are shown or named.
+It is one static page with no backend or public API, prepared for [mulberries.trovster.com](https://mulberries.trovster.com) on GitHub Pages. The warm paper and fine ink look is Pocket City's own; the estate data comes from OpenStreetMap with local corrections, and the houses are individual replicas built from a researched inventory. Rear and side details that no reference shows are inferred, and the Notes say so. Street lamps, people, cars and their journeys are illustrative. No residents are shown or named.
 
 ## Explore
 
-- **Views:** Cinematic (the default), Bird's-eye, five street views (Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane) and a Green space view focused on the trees.
-- **Seasons:** Spring, Summer, Autumn and Winter, opening on the current month in `Europe/London`. Winter always starts without snow; **+ Snow** is an optional winter state and switches off when you leave winter.
-- **Legend and field notes:** the clickable legend flies to homes, streets, trees and Little Beck; the notes list the sources and approximations.
-- **Controls:** drag to turn, pinch or scroll to zoom, `+`/`-`, arrow keys, `Home` (or double-click) to reset, `Space` to pause. Touch devices get drag, pinch and the on-screen buttons.
-- **Reduced motion:** with `prefers-reduced-motion` the page starts paused, camera moves jump, and changing views never restarts the animation.
+- **Views:** Cinematic (the default: a fixed, symmetric diamond of the whole plate, yaw 135), Bird's-eye (square-on, north almost up, yaw -90), five street views (Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane) and a Green space view focused on the trees. Choosing a view recentres the camera.
+- **Seasons:** Spring, Summer, Autumn and Winter, opening on the current month in `Europe/London`. Each season has at most one optional sub-season, shown only in its parent: **+ Rain** in Autumn, **+ Snow** in Winter. Both start off and switch off when you leave the season.
+- **Day and Night:** a Day | Night control in the season box, independent of the season (it combines with rain and snow). Night sinks the colours to dusk, lights every street lamp and some windows; click the one house with its lights to switch them on or off.
+- **Legend and Notes:** the clickable legend flies to homes, streets, trees and Little Beck; Notes lists the sources, approximations and every credit (the page has no footer). The page behind the Notes dialog is blurred.
+- **Controls:** drag to turn; pan with Shift, ⌘ or Ctrl + drag, a right-drag, or two fingers (which also pinch to zoom), clamped to the plot; pinch or scroll to zoom; `+`/`-`; arrow keys; `Home` (or double-click) to recentre; `Space` to pause the simulation; `R` or the rotate button to turn the camera slowly (about 5°/s, in whatever view is active; off by default and independent of pause). Click the compass to face north.
+- **Reduced motion:** with `prefers-reduced-motion` the page starts paused, camera moves jump, and changing views never starts the simulation or the rotation.
 
 ## Run locally
 
@@ -48,12 +49,12 @@ npm run render -- --view cine,bird --season summer,winter
 
 | Test file | Covers |
 | --- | --- |
-| `tests/city.test.ts` | The city configuration against the scene: seasons and snow, sourced season notes, views and cameras (street views look along their centrelines), legend rows and counts, planting rules, UK plates |
+| `tests/city.test.ts` | The city configuration against the scene: seasons, rain and snow sub-seasons, views and cameras (Cinematic a diamond, Bird's-eye square-on with north nearly up, street views along their centrelines), the season string the page sends against `src/engine/sky.js`, legend rows and counts, planting rules, UK plates |
 | `tests/houses.test.ts` | The house inventory: 68 dwellings with unique ids, every footprint covered once, semi and terrace pairing, per-street counts, driveways, garages, provenance of every record |
 | `tests/journeys.test.ts` | Journeys: connected departures and returns with the same spot and heading, left-hand traffic, clockwise roundabout, cars leaving and returning beyond the scene edge, spacing and kerb clearance, parked-car occupancy, pedestrians, deterministic frames across workers, and the worker copy of `positionAt` matching the typed one |
 | `tests/audit.test.ts` | The public-asset audit passes |
 
-`npm run render` screenshots the built page in headless Chrome (starting `vite preview` itself, or pass `--url`). It drives `window.__pocket` for fixed, repeatable frames: `--view`, `--season` (including `snow`), `--yaw`, `--pitch`, `--zoom`, `--time`, `--size WxH`, `--out` (default `shots/`, ignored) and `--reduced-motion`. It prints page console errors and exits non-zero if there are any.
+`npm run render` screenshots the built page in headless Chrome (starting `vite preview` itself, or pass `--url`). It drives `window.__pocket` for fixed, repeatable frames: `--view`, `--season` (including `rain` and `snow`), `--night`, `--yaw`, `--pitch`, `--zoom`, `--time`, `--size WxH`, `--out` (default `shots/`, ignored) and `--reduced-motion`. It prints page console errors and exits non-zero if there are any.
 
 ## Icons and social images
 
@@ -86,16 +87,18 @@ npm run map                                          # .venv/bin/python -I tools
 | `index.html` | Page shell and static head metadata |
 | `src/main.ts` | Typed port of the kit's page script: controls, views, seasons, worker pool, `window.__pocket` debug handle |
 | `src/style.css` | The Pocket City page styles |
-| `src/engine/source.ts` | Assembles the worker engine from the vendored kit and our two extension slots |
+| `src/engine/source.ts` | Assembles the worker engine from the vendored kit and our extension slots |
 | `src/engine/houses.js` | Worker-side slot 1 (the kit's landmarks): individual houses, garages, drives |
 | `src/engine/journeys.js` | Worker-side slot 2: driveway journeys, the roundabout, parked cars, pedestrians |
+| `src/engine/sky.js` | Worker-side slot 3: wraps `setSeason` to read the season string (`autumn`, `rain+night`, `summer+lights`) for night and home lights |
 | `src/scene/scene.json` | Committed map geometry from the authoring step |
-| `src/scene/city.ts`, `types.ts` | Typed configuration: styles, seasons, legend, field notes |
+| `src/scene/city.ts`, `types.ts` | Typed configuration: styles, seasons, legend, notes, credits |
 | `src/scene/cameras.ts` | Camera presets: Cinematic, Bird's-eye, street views, Green space, legend fly-tos |
 | `src/scene/planting.ts` | Tree rules by species: shape, colours and season tints |
 | `src/scene/houses.ts`, `houses/` | House inventory derived from `scene.json` and the plot table: footprints, storeys, roofs, parts, drives |
 | `src/scene/vehicles.ts`, `journeys.ts` | Car pool, parked cars and pedestrians as data, and the deterministic timetables built from them |
-| `src/scene/validate.ts` | Configuration checks (sourced season notes, cameras, months) |
+| `src/scene/validate.ts` | Configuration checks (seasons, sub-seasons, cameras, months) |
+| `src/scene/seasonKey.ts` | Composes the season string sent to the workers |
 | `tests/` | Node test runner suites (see Checks) |
 | `docs/` | `map.md` (map and corrections), `houses.md` (house inventory method), `research.md` (sources and findings) |
 | `tools/map/` | Map authoring: `prepare.py`, `corrections.json`, `lamps.py`, `preview.py` |
@@ -129,7 +132,7 @@ The supplied screenshots, research downloads, OpenStreetMap extracts, the Python
 
 - [Pocket City](https://april-zhu.com/pocketcity) by April Zhu, under the PolyForm Noncommercial License 1.0.0; its drawing kit builds on Tolga Cohce's iso-figure (MIT). See `vendor/pocket-city/LICENSE` and `vendor/pocket-city/NOTICE.md`.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
-- Season notes use [Met Office](https://www.metoffice.gov.uk) climate averages.
+- Season months follow the [Met Office](https://www.metoffice.gov.uk) meteorological seasons.
 - North East Lincolnshire Council planning documents were read for research only and are not redistributed.
 
 This is a personal, non-commercial project and must stay that way, because of the Pocket City licence.

@@ -31,8 +31,12 @@ export const views: View[] = [
   { id: 'green', label: 'Green space', camera: greenCamera },
 ];
 
-/** Cinematic starts on `iso`; the page fits the zoom to the plot, so only the angle is set. Bird's-eye is a near top-down at a fixed zoom (about 0.7 of the fitted plate) so the plate clears the views bar. */
-export const cameras = { iso: { yaw: -35, pitch: 33, x: 0, y: -4, z: 4 }, bird: { pitch: 72, zoom: 0.5, x: 0, y: 0, z: 4 } };
+/** Yaw (degrees) at which true north points straight up the screen: the camera sits on the ground side opposite north (painter.js's needle is then 0). */
+export const northYaw = (north: readonly number[]): number => (Math.atan2(-north[1], -north[0]) * 180) / Math.PI;
+
+/** Cinematic is a fixed camera on `iso`, a symmetric diamond: yaw 135 puts the square plot's edges at 45 degrees to the screen (45 plus a multiple of 90 does; 135 is the side opposite the old -35). The page fits the zoom to the plot.
+ *  Bird's-eye is square-on: yaw -90 (a multiple of 90 makes the plot edges parallel to the screen) is the one of 0, 90, 180, -90 nearest north-up (north is 8 degrees off vertical, the plot's own rotation), at a steep pitch and a fixed zoom so the plate clears the views bar. */
+export const cameras = { iso: { yaw: 135, pitch: 33, x: 0, y: 0, z: 4 }, bird: { yaw: -90, pitch: 73, zoom: 0.58, x: 0, y: 0, z: 4 } };
 
 /** Legend fly-to cameras: Homes, Streets, Trees and green space, Little Beck. */
 export const legendCameras: Record<'homes' | 'streets' | 'trees' | 'beck', Partial<Camera>> = {

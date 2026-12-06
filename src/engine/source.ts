@@ -1,7 +1,8 @@
 /* Assembles the worker-side drawing engine from the vendored Pocket City kit plus our two extension slots.
    The kit files are plain scripts that share globals; order matters. This mirrors the kit's build.py + page.js:
      projection, models, streetFigures, data, landmarks, city, foliage, painter
-   where `landmarks` is src/engine/houses.js and src/engine/journeys.js is inserted straight after city.js. */
+   where `landmarks` is src/engine/houses.js, src/engine/journeys.js is inserted straight after city.js and src/engine/sky.js
+   (night and home lights: it wraps setSeason) after that. */
 import projection from '../../vendor/pocket-city/kit/projection.js?raw';
 import models from '../../vendor/pocket-city/kit/models.js?raw';
 import streetFigures from '../../vendor/pocket-city/kit/streetFigures.js?raw';
@@ -10,15 +11,19 @@ import foliage from '../../vendor/pocket-city/kit/foliage.js?raw';
 import painter from '../../vendor/pocket-city/kit/painter.js?raw';
 import houses from './houses.js?raw';
 import journeys from './journeys.js?raw';
+import sky from './sky.js?raw';
 import { housesPayload } from '../scene/houses.ts';
 
 /** The kit reads SCENE and CITY as globals; this is the kit's "data" block. HOUSES is ours: the house inventory (src/scene/houses.ts). */
 export const dataBlock = (scene: unknown, config: unknown): string =>
   'const SCENE=' + JSON.stringify(scene) + ';\nconst CITY=' + JSON.stringify(config) + ';\nconst HOUSES=' + JSON.stringify(housesPayload()) + ';';
 
-/** The whole engine as one script. It defines `renderFrame(m)`. */
+/** `renderWithHome(m)` is `renderFrame(m)` plus `home`: the outline of the house whose lights a click toggles, in canvas CSS pixels (houses.js `homeLightsOutline`, if it exists), or null. */
+const withHome = 'function renderWithHome(m){const r=renderFrame(m);r.home=typeof homeLightsOutline==="function"?homeLightsOutline():null;return r}';
+
+/** The whole engine as one script. It defines `renderFrame(m)` and `renderWithHome(m)`. */
 export const engineSource = (scene: unknown, config: unknown): string =>
-  [projection, models, streetFigures, dataBlock(scene, config), houses, city, journeys, foliage, painter].join('\n');
+  [projection, models, streetFigures, dataBlock(scene, config), houses, city, journeys, sky, foliage, painter, withHome].join('\n');
 
 /** Globals the engine reads before anything else runs. */
 export const profileSource = (phone: boolean): string => `self.PHONE_PROFILE=${phone};self.PAGE_SEARCH="";\n`;
@@ -27,4 +32,4 @@ export const profileSource = (phone: boolean): string => `self.PHONE_PROFILE=${p
 export const workerSource = (scene: unknown, config: unknown, phone: boolean): string =>
   profileSource(phone) +
   engineSource(scene, config) +
-  '\nself.onmessage=({data:m})=>{try{const r=renderFrame(m);postMessage({...r,seq:m.seq,generation:m.generation},[r.bitmap])}catch(error){postMessage({error:String(error.stack||error)})}};postMessage({ready:true});';
+  '\nself.onmessage=({data:m})=>{try{const r=renderWithHome(m);postMessage({...r,seq:m.seq,generation:m.generation},[r.bitmap])}catch(error){postMessage({error:String(error.stack||error)})}};postMessage({ready:true});';

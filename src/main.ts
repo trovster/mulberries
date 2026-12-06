@@ -2,7 +2,9 @@
    vendor/pocket-city/NOTICE.md). Everything about the place comes from src/scene/city.ts; the drawing itself runs in
    workers assembled by src/engine/source.ts. Behaviour changes from the kit are marked "Changed:". */
 import './style.css';
-import type { Camera, City, Season, SceneData } from './scene/types.ts';
+import type { Camera, City, SceneData } from './scene/types.ts';
+import { northYaw } from './scene/cameras.ts';
+import { composeSeason } from './scene/seasonKey.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const q = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector(sel) as T;
@@ -33,6 +35,8 @@ interface Frame {
   bitmap: ImageBitmap;
   angle: number;
   scale: number;
+  /** The outline of the house whose lights a click toggles, in canvas CSS pixels (null when the engine has none). */
+  home?: [number, number][] | null;
   seq: number;
   generation?: number;
   error?: string;
@@ -73,32 +77,27 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   /* ---------- the place ---------- */
   // The page title is static (index.html), so crawlers and link previews see it.
   const size = Math.round(META.size);
-  const fmt = (v: number, p: string, n: string) => Math.abs(v).toFixed(5) + '° ' + (v >= 0 ? p : n);
-  $('cityName').textContent = CITY.name;
-  $('placeTab').textContent = CITY.name;
-  q('.stamp-line span').textContent = CITY.region || '';
-  const flag = q('.flag');
-  if (CITY.flag) {
-    flag.className = 'flag cn';
-    flag.innerHTML = CITY.flag;
-  } else flag.hidden = true;
-  q('.location').textContent = CITY.place || '';
-  q('.coords').lastChild!.textContent = ' ' + fmt(META.lat, 'N', 'S') + '　' + fmt(META.lon, 'E', 'W');
-  q('.metric').lastChild!.textContent = ' ' + size + ' × ' + size + ' m';
-  canvas.setAttribute('aria-label', 'Interactive diorama of ' + CITY.name + '. Use arrow keys to turn, plus and minus to zoom, and Home to reset.');
+  const half = META.half ?? size / 2;
+  $('wordmark').textContent = CITY.name;
+  q('.stamp-line').textContent = CITY.region || '';
+  const hint = {
+    phone: 'Drag to turn · Pinch to zoom · Two fingers to pan',
+    desktop: 'Drag to turn · ⌘ or right-drag to pan · Scroll to zoom',
+    label: 'Drag or use the arrow keys to turn, command-drag or right-drag to pan, plus and minus to zoom, R to start or stop rotating, and Home to reset.',
+  };
+  canvas.setAttribute('aria-label', 'Interactive diorama of ' + CITY.name + '. ' + hint.label);
 
   /* ---------- seasons (and occasions, if a config ever has them) ---------- */
   const SEASONS = CITY.seasons || [];
   const OCCASIONS = CITY.occasions || [];
-  const NOTES: Record<string, Season['note']> = {};
-  for (const s of SEASONS.concat(OCCASIONS)) NOTES[s.id] = s.note || { text: '', source: '', url: '' };
+  const known = new Set(SEASONS.concat(OCCASIONS).map((s) => s.id));
   const icons: Record<string, string> = {};
   document.querySelectorAll<HTMLElement>('#chips [data-s]').forEach((b) => {
     const svg = b.querySelector('svg');
     if (svg) icons[b.dataset.s!] = svg.outerHTML;
   });
   const chipSeasons = SEASONS.filter((s) => !s.sub);
-  const subSeason = SEASONS.find((s) => s.sub);
+  const subSeasons = SEASONS.filter((s) => s.sub); // Rain (autumn), Snow (winter): one toggle each, shown only in the parent season
   q('.season-box .subhead').textContent = CITY.seasonLabel || 'Season';
   $('chips').setAttribute('aria-label', CITY.seasonLabel || 'Season');
   $('chips').replaceChildren(
@@ -118,28 +117,41 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     eventSelect.parentElement!.hidden = !OCCASIONS.length;
     eventSelect.onchange = () => selectSeason(eventSelect.value || ordinary);
   }
-  if (subSeason) $('snow').textContent = '+ ' + subSeason.label.replace(/^\+\s*/, '');
+  $('events').prepend(
+    ...subSeasons.map((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.sub = s.id;
+      b.textContent = '+ ' + s.label;
+      b.onclick = () => selectSeason(season === s.id ? s.sub! : s.id);
+      return b;
+    }),
+  );
   const tz = CITY.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
   const localMonth = Number(new Intl.DateTimeFormat('en', { timeZone: tz, month: 'numeric' }).format(new Date()));
   const months = CITY.months && CITY.months.length === 12 ? CITY.months : Array(12).fill(chipSeasons[0].id);
-  // The opening season follows the local month. Snow is a sub-season, never in `months`, so winter opens without snow.
+  // The opening season follows the local month. Rain and snow are sub-seasons, never in `months`, so autumn and winter open dry.
   let season: string = months[localMonth - 1];
   let ordinary = season;
+  let night = false; // independent of the season; combines with rain and snow
+  let homeLights = false; // one house's lights, toggled by clicking it
   let playing = !smallerMotion;
+  let rotating = false; // never starts by itself, reduced motion or not
   let time = 0;
-  let movie = 0;
   let view = 'cine';
   const wobble = 0;
   const finish = 'wash'; // one look for every city: the Colour wash finish, drawn precisely
 
   /* ---------- cameras and views ---------- */
-  const autoZoom = +(302 / (size * 1.62)).toFixed(3);
-  const iso: Camera = { yaw: -35, pitch: 33, zoom: autoZoom, x: 0, y: 0, z: 4, ...(CITY.cameras?.iso ?? {}) };
+  // Fits the whole plate: Cinematic is a diamond (a square seen corner-on is size x sqrt(2) x sqrt(1.5) wide in the kit's units), plus a margin.
+  const autoZoom = +(302 / (size * 1.88)).toFixed(3);
+  const iso: Camera = { yaw: 135, pitch: 33, zoom: autoZoom, x: 0, y: 0, z: 4, ...(CITY.cameras?.iso ?? {}) };
   const maxZoom = iso.zoom * 10;
   const minZoom = iso.zoom * 0.55;
-  const cameras: Record<string, Camera> = { iso, bird: { yaw: iso.yaw - 5, pitch: 72, zoom: iso.zoom * 0.95, x: 0, y: 0, z: 4, ...(CITY.cameras?.bird ?? {}) } };
+  const cameras: Record<string, Camera> = { iso, cine: iso, bird: { ...iso, yaw: -90, pitch: 73, zoom: iso.zoom * 0.85, ...(CITY.cameras?.bird ?? {}) } };
   const focusCameras: Record<string, Camera> = {};
-  const viewList: [string, string][] = [['cine', 'Cinematic']]; // Cinematic opens the page; it starts on the whole-plate camera and drifts
+  const viewList: [string, string][] = [['cine', 'Cinematic']]; // Cinematic opens the page: a fixed whole-plate camera
   for (const v of CITY.views || []) {
     cameras[v.id] = { ...iso, ...v.camera };
     viewList.push([v.id, v.label]);
@@ -176,9 +188,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   });
   if (!legend.length) q('.field-key').hidden = true;
 
-  /* ---------- footer and field notes ---------- */
+  /* ---------- notes (with every credit: the page has no footer) ---------- */
   const osm = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
-  q('.foot > div:last-child').innerHTML = osm + (CITY.credits ? ' · ' + CITY.credits.map((c) => link(c.label, c.url)).join(' · ') : '');
   const notes = (CITY.notes || []).map((n) => '<dt>' + esc(n.title) + '</dt><dd>' + esc(n.text) + (n.links?.length ? ' ' + n.links.map((l) => link(l.label, l.url)).join(' · ') : '') + '</dd>').join('');
   q('.dialog-body').innerHTML =
     '<dl class="source-list">' +
@@ -192,7 +203,9 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     '° to follow the streets. Unmapped heights, façades, colours, street furniture, trips and weather are illustrative. ' +
     osm +
     ' · ODbL</dd>' +
-    '<dt>Drawing</dt><dd>Pocket City by April Zhu. Colorfigures builds on Tolga Cohce’s iso-figure.</dd></dl>';
+    '<dt>Credits</dt><dd>' +
+    [osm + ' (ODbL)', ...(CITY.credits ?? []).map((c) => link(c.label, c.url)), 'Pocket City by April Zhu, which builds on Tolga Cohce’s iso-figure'].join(' · ') +
+    '</dd></dl>';
 
   /* ---------- interaction (the same as the Pocket City atlas) ---------- */
   let camera: Camera = { ...iso };
@@ -201,10 +214,6 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let revision = 0;
   const redraw = () => void revision++;
   const markFocus = () => document.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === focus)));
-  const cineGoal = (): Camera => {
-    const k = (1 - Math.cos(movie * 0.095)) * 0.5;
-    return { yaw: iso.yaw + 38 * k, pitch: iso.pitch - 9 * k, zoom: iso.zoom * (1 + 0.44 * k), x: iso.x, y: iso.y, z: iso.z };
-  };
   function setView(name: string): void {
     view = name;
     focus = null;
@@ -212,12 +221,6 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     viewSelect.value = name;
     markViews();
     if (cameras[name]) goal = { ...cameras[name] };
-    if (name === 'cine') {
-      movie = 0;
-      goal = cineGoal();
-      // Changed: under prefers-reduced-motion, going (back) to Cinematic never restarts the animation. Play stays a manual choice.
-      if (!smallerMotion) setPlay(true);
-    }
     $('viewName').textContent = name === 'free' ? 'Free view' : viewSelect.selectedOptions[0].text;
     redraw();
   }
@@ -315,9 +318,9 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
         if (phone) toggleLegend(false);
       }),
   );
-  // Snow is a winter state: selecting any other season switches it off, and its button only shows in winter.
+  // Rain and snow are sub-seasons: leaving the parent season switches them off, and each button only shows in its parent.
   function selectSeason(s: string): void {
-    if (!(s in NOTES)) s = chipSeasons[0].id;
+    if (!known.has(s)) s = chipSeasons[0].id;
     if (months.includes(s)) ordinary = s;
     const change = s !== season;
     season = s;
@@ -325,30 +328,40 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       time = 0;
       generation++;
     }
-    const parent = subSeason && s === subSeason.id ? subSeason.sub : s;
+    const parent = SEASONS.find((x) => x.id === s)?.sub ?? s;
     document.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === parent)));
     if (eventSelect) {
       eventSelect.value = OCCASIONS.some((o) => o.id === s) ? s : '';
       eventSelect.parentElement!.classList.toggle('on', !!eventSelect.value);
     }
-    if (subSeason) {
-      $('snow').hidden = parent !== subSeason.sub;
-      $('snow').setAttribute('aria-pressed', String(s === subSeason.id));
-    }
-    const n = NOTES[s] || { text: '', source: '', url: '' };
-    const a = document.createElement('a');
-    a.href = n.url || '#';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = (n.source || '') + ' ↗';
-    $('note').replaceChildren(document.createTextNode((n.text || '') + ' '), ...(n.source ? [a] : []));
+    document.querySelectorAll<HTMLElement>('[data-sub]').forEach((b) => {
+      b.hidden = SEASONS.find((x) => x.id === b.dataset.sub)!.sub !== parent;
+      b.setAttribute('aria-pressed', String(b.dataset.sub === s));
+    });
     redraw();
   }
   $('chips').onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-s]');
     if (b) selectSeason(b.dataset.s!);
   };
-  $('snow').onclick = () => subSeason && selectSeason(season === subSeason.id ? subSeason.sub! : subSeason.id);
+  // Day and night, and one house's lights, change the picture but not the season: the workers get them in the season string (src/engine/sky.js).
+  function restyle(): void {
+    generation++;
+    $('daynight').querySelectorAll<HTMLElement>('[data-n]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.n === '1') === night)));
+    redraw();
+  }
+  function setNight(on: boolean): void {
+    night = on;
+    restyle();
+  }
+  function setHomeLights(on: boolean): void {
+    homeLights = on;
+    restyle();
+  }
+  $('daynight').onclick = (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-n]');
+    if (b) setNight(b.dataset.n === '1');
+  };
   $<HTMLDialogElement>('notes').onclick = (e) => {
     const d = $<HTMLDialogElement>('notes');
     if (e.target === d) {
@@ -358,8 +371,41 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   };
   $('notesBtn').onclick = () => $<HTMLDialogElement>('notes').showModal();
   $('closeNotes').onclick = () => $<HTMLDialogElement>('notes').close();
-  const hintText = () => (phone ? 'Drag to turn · Pinch to zoom' : 'Drag to turn · Scroll to zoom');
+  const hintText = () => (phone ? hint.phone : hint.desktop);
   $('hint').textContent = hintText();
+
+  // Rotate is its own switch, off by default and never started by the page: it turns the camera slowly in whatever view is active.
+  const ROTATE_DEG_PER_S = 5;
+  const wrap180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+  function setRotate(on: boolean): void {
+    rotating = on;
+    $('rotate').setAttribute('aria-pressed', String(on));
+    redraw();
+  }
+  $('rotate').onclick = () => setRotate(!rotating);
+  // The compass faces north: the yaw at which painter.js's needle reads 0 (true north straight up the screen).
+  const NORTH_YAW = northYaw(META.north ?? [0, 1, 0]);
+  $('compass').onclick = () => {
+    freeView();
+    goal.yaw += wrap180(NORTH_YAW - goal.yaw);
+    redraw();
+  };
+  /* Pan: move the look-at point so the ground follows the pointer (dx, dy in CSS pixels). A metre is `ppm` pixels across the screen (painter.js:
+     pixelsPerUnit x CAM_K); the camera's right is (-sin yaw, cos yaw) on the ground, and a metre along its ground-down direction (cos yaw, sin yaw)
+     is only sin(pitch) as tall on screen (foreshortening). Clamped to the plot. */
+  const clampPlot = (v: number) => Math.max(-half, Math.min(half, v));
+  function panBy(dx: number, dy: number): void {
+    if (!dx && !dy) return;
+    freeView();
+    const ppm = Math.min(W / 302, H / 202) * camera.zoom * Math.sqrt(1.5);
+    const t = (camera.yaw * Math.PI) / 180;
+    const [sin, cos] = [Math.sin(t), Math.cos(t)];
+    const a = -dx / ppm;
+    const b = -dy / (ppm * Math.sin((Math.max(6, Math.min(78, camera.pitch)) * Math.PI) / 180));
+    goal.x = clampPlot(goal.x - a * sin + b * cos);
+    goal.y = clampPlot(goal.y + a * cos + b * sin);
+    redraw();
+  }
 
   interface Baseline {
     x: number;
@@ -375,20 +421,50 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     const p = [...touches.values()];
     baseline = p.length ? { x: p[0].x, y: p[0].y, yaw: goal.yaw, pitch: goal.pitch, zoom: goal.zoom, dist: p[1] ? Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)) : 0 } : null;
   }
+  // Like three.js OrbitControls (the office site): drag turns; Shift, Command or Ctrl + drag, or a right-drag, pans; two fingers pan while pinching zooms.
+  let panning = false;
+  let down: { x: number; y: number } | null = null; // a plain left press that may turn out to be a click
+  const mid = (p: { x: number; y: number }[]) => ({ x: (p[0].x + p[p.length - 1].x) / 2, y: (p[0].y + p[p.length - 1].y) / 2 });
+  const inside = (poly: [number, number][], x: number, y: number) => {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i];
+      const [xj, yj] = poly[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const overHome = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return !!homePoly && inside(homePoly, e.clientX - r.left, e.clientY - r.top);
+  };
+  canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.button !== 2) return;
     canvas.setPointerCapture(e.pointerId);
+    const modifier = e.shiftKey || e.metaKey || e.ctrlKey;
+    panning = e.button === 2 || modifier;
+    down = e.button === 0 && !modifier && touches.size === 0 ? { x: e.clientX, y: e.clientY } : null;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     resetTouch();
   };
   canvas.onpointermove = (e) => {
-    if (!touches.has(e.pointerId) || !baseline) return;
+    const before = touches.get(e.pointerId);
+    if (!before || !baseline) {
+      canvas.style.cursor = e.pointerType === 'mouse' && overHome(e) ? 'pointer' : '';
+      return;
+    }
+    const was = mid([...touches.values()]);
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const p = [...touches.values()];
     const b = baseline;
     if (p.length === 2) {
       freeView();
       goal.zoom = Math.max(minZoom, Math.min(maxZoom, (b.zoom * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)) / b.dist));
+      const now = mid(p);
+      panBy(now.x - was.x, now.y - was.y);
+    } else if (p.length === 1 && panning) {
+      panBy(e.clientX - before.x, e.clientY - before.y);
     } else if (p.length === 1 && Math.hypot(p[0].x - b.x, p[0].y - b.y) > 2) {
       freeView();
       goal.yaw = b.yaw - (p[0].x - b.x) * 0.36;
@@ -396,9 +472,19 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     }
     redraw();
   };
-  canvas.onlostpointercapture = canvas.onpointerup = canvas.onpointercancel = (e) => {
+  const release = (e: PointerEvent) => {
     touches.delete(e.pointerId);
     resetTouch();
+  };
+  canvas.onpointerup = (e) => {
+    // A press and release within 4 px, no modifier, no pan or pinch: a click. Inside the home's outline it toggles that home's lights.
+    if (down && touches.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 4 && overHome(e)) setHomeLights(!homeLights);
+    down = null;
+    release(e);
+  };
+  canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    down = null;
+    release(e);
   };
   canvas.addEventListener(
     'wheel',
@@ -413,9 +499,11 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   // Changed: the shortcuts also work when nothing is focused (the page body), not only when the drawing has focus.
   const shortcut = (e: KeyboardEvent) => {
     const key = e.key;
-    if (!['+', '=', '-', 'Home', ' ', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+    if (!['+', '=', '-', 'Home', ' ', 'r', 'R', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+    if ((key === 'r' || key === 'R') && (e.ctrlKey || e.metaKey || e.altKey)) return; // leave the browser's reload alone
     e.preventDefault();
-    if (key === 'Home') setView('cine');
+    if (key === 'r' || key === 'R') setRotate(!rotating);
+    else if (key === 'Home') setView('cine');
     else if (key === ' ') setPlay(!playing);
     else if (['+', '=', '-'].includes(key)) zoomBy(key === '-' ? 0.8 : 1.25);
     else {
@@ -439,6 +527,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let lastKey = '';
   let lastRequest = -Infinity;
   let lastTime = 0;
+  let homePoly: [number, number][] | null = null; // the displayed frame's clickable home
   let mainRenderer: Renderer | null = null;
   let attemptedFallback = false;
   const screenCtx = canvas.getContext('2d', { alpha: true })!;
@@ -448,6 +537,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       return;
     }
     shown = frame.seq;
+    homePoly = frame.home ?? null;
     const img = frame.bitmap;
     if (extraWorker) setTimeout(() => extraWorker && extraWorker(), 1500);
     if (canvas.width !== img.width || canvas.height !== img.height) {
@@ -468,7 +558,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     attemptedFallback = true;
     console.warn(reason);
     try {
-      mainRenderer = new Function(profileSource(phone) + engineSource(SCENE, CITY) + '\nreturn renderFrame;')() as Renderer;
+      mainRenderer = new Function(profileSource(phone) + engineSource(SCENE, CITY) + '\nreturn renderWithHome;')() as Renderer;
       lastKey = '';
       redraw();
     } catch (e) {
@@ -550,15 +640,12 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     const dt = Math.min(0.1, (now - (lastTime || now)) / 1000);
     lastTime = now;
     if (document.hidden || !W || !H) return;
-    if (playing) {
-      time += dt;
-      if (view === 'cine') movie += dt;
-    }
-    if (view === 'cine') goal = cineGoal();
+    if (playing) time += dt;
+    if (rotating && !touches.size) goal.yaw += ROTATE_DEG_PER_S * dt;
     const smooth = smallerMotion ? 1 : 1 - Math.exp(-dt * (touches.size ? 19 : 6.5)); // reduced motion: camera moves jump
     for (const k of Object.keys(camera) as CamKey[]) {
       let delta = goal[k] - camera[k];
-      if (k === 'yaw') delta = ((((delta + 180) % 360) + 360) % 360) - 180;
+      if (k === 'yaw') delta = wrap180(delta);
       camera[k] = Math.abs(delta) < 0.001 ? goal[k] : camera[k] + delta * smooth;
     }
     $('zoom').textContent = Math.round((camera.zoom / iso.zoom) * 100) + '%';
@@ -572,7 +659,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (!slot && !mainRenderer) return;
     lastRequest = now - lastRequest >= 2 * interval ? now : lastRequest + interval;
     lastKey = key;
-    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season, seq: ++seq, generation };
+    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night, homeLights), seq: ++seq, generation };
     if (slot) {
       slot.busy = true;
       slot.worker.postMessage(m);
@@ -603,6 +690,9 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     },
     selectSeason,
     setPlay,
+    setNight,
+    setRotate,
+    setHomeLights,
     /** Free view at exactly this camera (missing fields keep their current value). */
     setCamera(cam) {
       setView('free');
@@ -610,9 +700,9 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       camera = { ...goal };
       redraw();
     },
-    /** Fix the simulation clock (and the Cinematic drift) at t seconds. Call after selectSeason, which resets time. */
+    /** Fix the simulation clock at t seconds. Call after selectSeason, which resets time. */
     setTime(t) {
-      time = movie = t;
+      time = t;
       redraw();
     },
     get state() {
@@ -623,7 +713,10 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
         view,
         playing,
         time,
-        movie,
+        night,
+        rotating,
+        homeLights,
+        home: homePoly,
         reducedMotion: smallerMotion,
         ready: !!$('loading').hidden,
         /** True once the frame for the current camera, season and time is on screen. */
@@ -639,6 +732,9 @@ declare global {
       setView(name: string, opts?: { snap?: boolean }): void;
       selectSeason(id: string): void;
       setPlay(on: boolean): void;
+      setNight(on: boolean): void;
+      setRotate(on: boolean): void;
+      setHomeLights(on: boolean): void;
       setCamera(cam: Partial<Camera>): void;
       setTime(t: number): void;
       readonly state: {
@@ -648,7 +744,10 @@ declare global {
         view: string;
         playing: boolean;
         time: number;
-        movie: number;
+        night: boolean;
+        rotating: boolean;
+        homeLights: boolean;
+        home: [number, number][] | null;
         reducedMotion: boolean;
         ready: boolean;
         idle: boolean;

@@ -4,7 +4,7 @@
 //   npm run social -- --url URL    use a running page instead (no build)
 //   npm run social -- --no-build   reuse the existing dist/
 //   npm run social -- --only og    one format: og | square | story
-//   npm run social -- --camera '{"yaw":50,"pitch":55,"zoom":1}'   try a camera (zoom is x the Isometric zoom) for the chosen formats
+//   npm run social -- --camera '{"yaw":50,"pitch":55,"zoom":1}'   try a camera (zoom is x FIT_ZOOM) for the chosen formats
 //
 // For each format: summer, paused, simulation time fixed, camera fixed, all page chrome hidden so the stage canvas
 // fills a viewport the size of the artwork panel (device scale 2). Waits for `__pocket.state.idle`, grabs the canvas
@@ -28,7 +28,9 @@ const DEADLINE = 90000;
 
 const SEASON = 'summer';
 const TIME = 8; // simulation seconds: where the traffic and trees are drawn
-// Camera per format: yaw/pitch in degrees, `zoom` x the Isometric view's own zoom for that panel size, x/y/z shift the centre.
+// The images' zoom is x the page's old whole-plate fit (302 / (size x 1.62)), kept here so the page's own fit can change without changing them.
+const FIT_ZOOM = 0.746;
+// Camera per format: yaw/pitch in degrees, `zoom` x FIT_ZOOM, x/y/z shift the centre.
 // `panel` is the miniature's rectangle on the artwork [x, y, w, h]; the rest is the branded text on paper.
 const FORMATS = {
   og: {
@@ -39,7 +41,7 @@ const FORMATS = {
   },
   square: {
     file: 'square-image.png', width: 1200, height: 1200, panel: [56, 286, 1088, 858],
-    camera: { yaw: -35, pitch: 47, zoom: 0.93 },
+    camera: { yaw: -35, pitch: 47, zoom: 0.93, y: -4 },
     icon: [56, 56, 96], kicker: [180, 80, 14], title: [['The Mulberries', 180, 156]], titleSize: 76,
     rule: [180, 186, 64, 3], url: [180, 232, 24], credit: [56, 1170, 17],
   },
@@ -125,7 +127,7 @@ const capture = async (f) => {
   await ev(`(()=>{const s=document.createElement('style');s.textContent=${JSON.stringify(HIDE)};document.head.append(s)})()`);
   await waitFor(`(()=>{const c=document.getElementById('fig');return c.width===${w * 2}&&c.height===${h * 2}})()`, 'the canvas to fill the panel');
   await ev(`__pocket.selectSeason(${JSON.stringify(SEASON)});__pocket.setPlay(false);__pocket.setView('cine',{snap:true})`);
-  const zoom = await ev(`__pocket.state.goal.zoom`);
+  const zoom = FIT_ZOOM;
   const { yaw, pitch, zoom: k, ...shift } = { ...f.camera, ...tryCamera };
   await ev(`__pocket.setCamera(${JSON.stringify({ yaw, pitch, zoom: zoom * k, ...shift })});__pocket.setPlay(false);__pocket.setTime(${TIME})`);
   // Settled: idle must hold across two checks, so a frame in flight cannot be grabbed half drawn.
