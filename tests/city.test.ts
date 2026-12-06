@@ -118,22 +118,25 @@ test('Cinematic is a symmetric diamond, Bird’s-eye is square-on with north nea
   assert.ok(Math.abs(needle(y, 33)) < 1e-9 && Math.abs(needle(y, 73)) < 1e-9, `north yaw ${y}`);
 });
 
-test('the season string the page sends is the one the worker splits', () => {
-  assert.equal(composeSeason('autumn', false, false), 'autumn');
-  assert.equal(composeSeason('rain', true, false), 'rain+night');
-  assert.equal(composeSeason('summer', false, true), 'summer+lights');
-  assert.equal(composeSeason('winter', true, true), 'winter+night+lights');
-  // Run src/engine/sky.js against a stand-in kit: it must hand the kit the plain id and set the dusk and home-light flags.
+test('the season string the page sends is the one the worker splits, and the home lights stay out of it', () => {
+  assert.equal(composeSeason('autumn', false), 'autumn');
+  assert.equal(composeSeason('rain', true), 'rain+night');
+  // Run src/engine/sky.js against a stand-in kit: it must hand the kit the plain id and set the dusk flags.
   const kit: string[] = [];
   const ctx = vm.createContext({ kit });
-  vm.runInContext('let SEASON={},SEASON_ID=null;function setSeason(id){kit.push(id);SEASON={id};SEASON_ID=id}', ctx);
+  vm.runInContext("let SEASON={},SEASON_ID=null,LIT_MODEL='lit',models=['a','lit'];const stamps=new Map([['block0',1],['block1',1]]);function setSeason(id){kit.push(id);SEASON={id};SEASON_ID=id}", ctx);
   vm.runInContext(fs.readFileSync(new URL('../src/engine/sky.js', import.meta.url), 'utf8'), ctx);
   const run = (key: string) => JSON.parse(vm.runInContext(`setSeason(${JSON.stringify(key)});JSON.stringify([SEASON.night??null,SEASON.litShare??null,SEASON.homeLights,SEASON_ID])`, ctx)) as unknown[];
-  const night = run('rain+night+lights');
+  const night = run('rain+night');
   assert.deepEqual([...kit], ['rain']);
   assert.ok((night[0] as number) >= 0.8 && (night[0] as number) <= 1 && typeof night[1] === 'number');
-  assert.deepEqual([night[2], night[3]], [true, 'rain+night+lights']);
+  assert.deepEqual([night[2], night[3]], [false, 'rain+night']);
   assert.deepEqual(run('autumn'), [null, null, false, 'autumn']);
+  // a toggle changes the flag and drops only the lit group's stamp; the season (and so the cache key) is untouched
+  const lights = (on: boolean) => JSON.parse(vm.runInContext(`setHomeLights(${on});JSON.stringify([SEASON.homeLights,SEASON_ID,[...stamps.keys()]])`, ctx)) as unknown[];
+  assert.deepEqual(lights(true), [true, 'autumn', ['block0']]);
+  assert.equal(run('winter')[2], true, 'a season change keeps the lights');
+  assert.deepEqual(lights(false)[0], false);
 });
 
 test('the hedge is hawthorn: blossom, autumn and winter colours; the scene has a rule for every species', () => {

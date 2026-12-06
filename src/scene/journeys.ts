@@ -657,14 +657,14 @@ function viaRing(inPts: Pt[], outPts: Pt[], C: Pt, vRing: number): Chunk[] {
   ];
 }
 
-function driveGeometry(d: DrivewayLike, spotIndex: number): { spot: { x: number; y: number; h: number }; pts: Pt[]; noseIn: boolean } {
+function driveGeometry(d: DrivewayLike, spotIndex: number, faceOut = false): { spot: { x: number; y: number; h: number }; pts: Pt[]; noseIn: boolean } {
   const sp = d.spots[spotIndex];
   const S: Pt = [sp.x, sp.y];
-  const h = deg(sp.heading);
-  const hd: Pt = [Math.cos(h), Math.sin(h)];
   const E = d.entry;
   const rest = (d.path ?? []).filter((p) => dist(p, E) < dist(S, E) - 2.2 && dist(p, S) > 2.2);
   const toward = unit(sub(rest.length ? rest[0] : E, S));
+  const h = faceOut ? Math.atan2(toward[1], toward[0]) : deg(sp.heading); // faceOut: nose toward the road end, whatever the inventory says
+  const hd: Pt = [Math.cos(h), Math.sin(h)];
   const noseIn = hd[0] * toward[0] + hd[1] * toward[1] < 0;
   const lead = noseIn ? -1 : 1;
   const A: Pt = [S[0] + hd[0] * 2.6 * lead, S[1] + hd[1] * 2.6 * lead];
@@ -680,9 +680,9 @@ interface Ctx {
   kerb: ParkedCar[];
 }
 
-function buildResident(ctx: Ctx, pc: VehicleConfig['pool'][number], d: DrivewayLike): JourneyCar {
+function buildResident(ctx: Ctx, pc: VehicleConfig['pool'][number], d: DrivewayLike, faceOut = false): JourneyCar {
   const { w, cfg } = ctx;
-  const { spot, pts: drive, noseIn } = driveGeometry(d, 0);
+  const { spot, pts: drive, noseIn } = driveGeometry(d, 0, faceOut);
   const route = routeFor(w, d.entry);
   const E = d.entry;
   const oE = unit(sub(drive[drive.length - 1], drive[drive.length - 2]));
@@ -895,7 +895,7 @@ export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: 
   let owner: JourneyCar | undefined;
   if (ownerDrive) {
     const o = cfg.owner;
-    owner = { ...buildResident(ctx, { ...o, street: '', at: 0 }, ownerDrive), start: NEVER, period: ONCE };
+    owner = { ...buildResident(ctx, { ...o, street: '', at: 0 }, ownerDrive, true), start: NEVER, period: ONCE };
   }
   const targets = [...cfg.through.map((_, i) => 40 + (i * cfg.cycle) / cfg.through.length / 2), ...cfg.pool.map((_, i) => 12 + (i * cfg.cycle) / cfg.pool.length)];
   for (const c of cars) {

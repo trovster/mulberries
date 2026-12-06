@@ -178,9 +178,9 @@
 
   "routes": [
     {
-      "id": "green-walk", "kind": "ped", "name": "Green walk (estimated)", "estimated": true,
-      "p": [[-46, 8], [-44, 32], [-22, 50], [10, 58], [40, 55], [60, 49], [92, 49], [105, 45]],
-      "reason": "Safe pedestrian route across the green from the Walnut Lane entrance, past the tree cluster, south of the basin to the eastern footpath. A desire line, not a mapped path: the aerial shows open mown grass."
+      "id": "beck-lane-walk", "kind": "ped", "name": "Beck lane walk", "estimated": false,
+      "p": [[101.71, 68.39], [-51.21, 118.52]],
+      "reason": "Dog walkers on the lane north of Little Beck: the stretch of the mapped footway between its east end and the bend where it turns south down the Butt Lane footway (the rest of that route is already a pedestrian route). Nobody walks across the green any more."
     }
   ],
 

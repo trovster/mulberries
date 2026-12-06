@@ -1,2 +1,2 @@
-/** The season string sent to the drawing workers: the season id, then "+night" and "+lights" when on (src/engine/sky.js splits it). */
-export const composeSeason = (id: string, night: boolean, lights: boolean): string => id + (night ? '+night' : '') + (lights ? '+lights' : '');
+/** The season string sent to the drawing workers: the season id, then "+night" when on (src/engine/sky.js splits it). It is the stamp cache's key, so nothing that should not redraw the whole estate belongs in it. */
+export const composeSeason = (id: string, night: boolean): string => id + (night ? '+night' : '');
