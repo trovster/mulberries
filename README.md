@@ -79,7 +79,7 @@ npm run map                                          # .venv/bin/python -I tools
 .venv/bin/python -I tools/map/prepare.py --fetch     # re-download the OpenStreetMap extract first
 ```
 
-`prepare.py` runs the vendored Pocket City scripts, applies every local fix in `tools/map/corrections.json` (each with a reason and an `estimated` flag: footpath retagging, removed buildings, Little Beck, hedge, trees, garages, street lamps) and writes `src/scene/scene.json`. House numbers and other address tags are never written to it. See [docs/map.md](docs/map.md) for the plot, scene structure, corrections, reconciliation and the lamp helper `tools/map/lamps.py`.
+`prepare.py` runs the vendored Pocket City scripts, applies every local fix in `tools/map/corrections.json` (each with a reason and an `estimated` flag: footpath retagging, no footways on the four spur streets (`no_sidewalk`: only Mulberry Lane and Butt Lane have them), removed buildings, Little Beck, hedge, trees, garages, street lamps) and writes `src/scene/scene.json`. House numbers and other address tags are never written to it. See [docs/map.md](docs/map.md) for the plot, scene structure, corrections, reconciliation and the lamp helper `tools/map/lamps.py`.
 
 ## Project structure
 
@@ -112,7 +112,7 @@ npm run map                                          # .venv/bin/python -I tools
 
 ## Houses and journeys
 
-The 68 homes are individual replicas assembled from shared components with per-house details, with garages, garden lawns, brown close-board fences and (at night) lit windows, on block-paved estate roads; [docs/houses.md](docs/houses.md) records the method and what is verified or inferred, [docs/map.md](docs/map.md) the map data and reconciliation, and [docs/research.md](docs/research.md) the sources. A small pool of residents' cars is parked on drives and kerbs; a few make staggered journeys from their driveways through the estate, clockwise round the Butt Lane mini-roundabout and off the edge of the scene, then return and park in the same spot. Traffic keeps left, with white front and yellow rear plates. A handful of anonymous pedestrians follow the footways and the lane north of Little Beck, where every walker has a small dog on a lead (golden, black, cream or brown), trotting beside them. Aspen Lane has no road markings; only Butt Lane keeps its dashed centre line.
+The 68 homes are individual replicas assembled from shared components with per-house details, with garages, garden lawns, brown close-board fences and (at night) lit windows, on block-paved estate roads with no footways (only Mulberry Lane has pavements, beside the main road); [docs/houses.md](docs/houses.md) records the method and what is verified or inferred, [docs/map.md](docs/map.md) the map data and reconciliation, and [docs/research.md](docs/research.md) the sources. A small pool of residents' cars is parked on drives and kerbs; a few make staggered journeys from their driveways through the estate, clockwise round the Butt Lane mini-roundabout and off the edge of the scene, then return and park in the same spot. Traffic keeps left, with white front and yellow rear plates. A handful of anonymous pedestrians follow the footways and the lane north of Little Beck, where every walker has a small dog on a lead (golden, black, cream or brown), trotting beside them. Aspen Lane has no road markings; only Butt Lane keeps its dashed centre line.
 
 ## Private sources
 

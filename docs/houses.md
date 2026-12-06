@@ -42,7 +42,9 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
    - *Labels.* Every cell inside one or more rectangles, not under a road, footway, water or public green, goes to the plot whose house
      or garage is nearest (Euclid), so gardens that back onto each other meet on the midline. Land that a road or footway has cut off from
      its house is dropped; strips of open land up to 7 m between two plots are shared out, and slivers up to 0.75 m wide are absorbed,
-     so there is no bare ground inside a fence and no two fences round a sliver.
+     so there is no bare ground inside a fence and no two fences round a sliver. Only Mulberry Lane and Butt Lane have footways
+     (the four spur streets have none, see docs/map.md): on a spur street a garden's cells run to the carriageway, its lawn and fence
+     stop 0.25 m short of it, and a drive meets the road with no footway to cross.
    - *Lawn.* A plot's cells minus the street and the drives (front gardens included), traced into outlines and straightened to 0.2 m.
    - *Drives.* A drive is relabelled to the plot of the house that owns it (a 4 m ribbon along its route), so the fence on each side
      of a drive to a rear-garden garage runs along the drive edge and the garden is closed; a drive to a garage beside the house is

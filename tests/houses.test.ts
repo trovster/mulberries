@@ -231,7 +231,7 @@ test('every house has lawn, kept off its drive and the street', () => {
       const c: Pt = [x, y];   // every half metre inside the lawn (outlines are even-odd rings)
       if (!inRings(c, rings)) continue;
       const hidden = [...garages.map((g) => ringOfFrame(g.frame)), ...houses.map((h) => h.footprint)].some((q) => inside(c, q));   // under a roof it never shows
-      assert.ok(hidden || !driveways.some((d) => inside(c, ribbon(d.path, 1.6)) && Math.hypot(c[0] - d.path[0][0], c[1] - d.path[0][1]) > 1), `lawn at ${c} is on a drive`);   // the mouth of a drive, where it meets the footway, is the cut's square end
+      assert.ok(hidden || !driveways.some((d) => inside(c, ribbon(d.path, 1.6)) && Math.hypot(c[0] - d.path[0][0], c[1] - d.path[0][1]) > 1 && Math.hypot(c[0] - d.path.at(-1)![0], c[1] - d.path.at(-1)![1]) > 1), `lawn at ${c} is on a drive`);   // the two ends of a drive (the parking spot and the mouth on the road edge) are the cut's square ends
       assert.ok(!streetPolys.some((q) => inRings(c, q) && nearestOnRings(c, q).d > 0.3), `lawn at ${c} is on a road or footway`);   // the 0.25 m cells may lap a footway's edge, never its middle
     }
   }
@@ -317,7 +317,7 @@ test('the fence between plot-07 and plot-08 runs on the party-wall line out into
   assert.ok(Math.min(...west.map((p) => p[0])) < u.s0 + 1.5 && Math.max(...west.map((p) => p[0])) > party - 1.5, 'the west fence does not run from the party line to Aspen Lane');
 });
 
-test('Aspen Lane\'s north footway is bushes from plot-02\'s east boundary to the Maple Walk corner, plot-02\'s own frontage keeps its footway, and no fence stands beside the bushes', () => {
+test('Aspen Lane\'s north side is bushes from plot-02\'s east boundary to the Maple Walk corner, and no fence stands beside the bushes', () => {
   const hedge = (scene as unknown as { hedges: { id: string; p: Pt[]; border?: boolean }[] }).hedges.find((h) => h.id === 'hedge-aspen-north')!;
   const paths = scene.paths as unknown as Pt[][][];
   assert.ok(hedge && hedge.border);
@@ -326,8 +326,6 @@ test('Aspen Lane\'s north footway is bushes from plot-02\'s east boundary to the
     assert.ok(!roads.some((r) => inRings(p, r)), `the hedge is on the carriageway at ${p}`);
     for (const [a, b] of gardens.fences) assert.ok(Math.hypot((a[0] + b[0]) / 2 - p[0], (a[1] + b[1]) / 2 - p[1]) > 0.6, `a fence stands beside the bushes at ${p}`);
   }
-  const F = frameOf('plot-02'), front: Pt = [F.origin[0] + F.along[0] * 4 + F.front[0] * 1.8, F.origin[1] + F.along[1] * 4 + F.front[1] * 1.8];
-  assert.ok(paths.some((r) => inRings(front, r)), 'plot-02 has lost the footway in front of its door');
 });
 
 test('no fence stands in front of a front wall (plot-02, plot-06 to plot-12, plot-14, plot-15): ahead of the front line, within the house\'s width', () => {

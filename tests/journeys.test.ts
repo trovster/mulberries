@@ -319,7 +319,7 @@ test('the roundabout sits where Mulberry Lane meets Butt Lane', () => {
   for (let a = 0; a < 6.28; a += 0.2) assert.ok(inAny([C[0] + (RING + 0.9) * Math.cos(a), C[1] + (RING + 0.9) * Math.sin(a)], S.roads));
 });
 
-test('pedestrians: a handful of feeds on footways and the lane north of the beck, clear of the beck and buildings', () => {
+test('pedestrians: a handful of feeds on Mulberry and Butt Lane\'s footways, the shared surface of the spur streets and the lane north of the beck, clear of the beck and buildings', () => {
   const idx = pedRoutes(S, vehicles);
   assert.deepEqual(city.journeys!.peds.routes, idx);
   assert.ok(idx.length >= 5 && idx.length <= 12);
@@ -335,8 +335,8 @@ test('pedestrians: a handful of feeds on footways and the lane north of the beck
       if (Math.max(Math.abs(p[0]), Math.abs(p[1])) > BOUND - 0.6) continue;
       assert.ok(!inAny(p, S.water ?? []), `${r.name} wades through the beck at ${p}`);
       assert.ok(!S.buildings.some((b) => inRing(p, b.ring)), `${r.name} walks through a building at ${p}`);
-      // never on a carriageway except where it crosses a junction mouth
-      if (inAny(p, S.roads)) assert.ok(junctions.some((j) => dist(j, p) < 22), `${r.name} is on the road at ${p.map((n) => n.toFixed(0))}`);
+      // never on a carriageway except where it crosses a junction mouth, or on a spur street (a shared surface with no footway)
+      if (inAny(p, S.roads) && !['Maple Walk', 'Aspen Lane', 'Apple Tree Lane', 'Walnut Lane'].includes(r.name)) assert.ok(junctions.some((j) => dist(j, p) < 22), `${r.name} is on the road at ${p.map((n) => n.toFixed(0))}`);
     }
   }
   assert.ok(green >= 1, 'someone walks the lane');

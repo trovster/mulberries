@@ -15,7 +15,7 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python shapely 
 
 `prepare.py` runs, in order: vendored `fetch_osm.py` (only if needed) -> `plot.py` -> tag overrides on a copy of the
 OSM extract (`data/map/osm-patched.json`) -> vendored `prep.py --drive left` (`data/map/scene.raw.json`) -> every
-correction below (including the lamps) -> asserts -> `src/scene/scene.json`. Before prep, `osm_removals` drops OSM ways (the east footpaths and drain) from the patched copy and `osm_trims` shortens one (the north-east track). Intermediates live in `data/map/` (ignored); the vendored
+correction below (including the lamps) -> asserts -> `src/scene/scene.json`. Before prep, `osm_removals` drops OSM ways (the east footpaths and drain) from the patched copy, `no_sidewalk` tags the spur streets `sidewalk=no` and `osm_trims` shortens one (the north-east track). Intermediates live in `data/map/` (ignored); the vendored
 scripts in `vendor/pocket-city/scripts/` are unmodified. The script asserts that no building is cut by the square,
 no building lies outside the estate zone, "Mullberry" and grit bins/Cloverdale are absent.
 
@@ -54,13 +54,13 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 | Key | Contents |
 |---|---|
 | `buildings` | `{id, ring, holes?, kind, type, lv?, min, obb:{c,ax,L,W,fill}, street, house?, dw, estate, added?, estimated?}`. `id` is OSM `w<id>` (stable); added garages are `gwN`, `gaN`, `gsN`, `gmN`, `gpN`. `dw` = dwellings (1 per OSM house footprint, 0 for garages). No house numbers, addresses or names are carried (see Privacy below). `house` = detached / semi-detached / terraced (OSM). `obb` is the oriented bounding box (centre, long-axis unit vector, length, width). No heights or levels are mapped. |
-| `roads` | carriageway polygons (rings; `[outer, holes...]`); `paths`: pavements and footways; `walk`: empty; `pave`: the block-paved part of `roads`: Maple Walk (to and round its bend), Walnut Lane and Apple Tree Lane; Mulberry Lane, Butt Lane and Aspen Lane are tarmac (see Surfaces) |
+| `roads` | carriageway polygons (rings; `[outer, holes...]`); `paths`: footways (Mulberry Lane's and Butt Lane's pavements, and the footpaths; the four spur streets have none); `walk`: empty; `pave`: the block-paved part of `roads`: Maple Walk (to and round its bend), Walnut Lane and Apple Tree Lane; Mulberry Lane, Butt Lane and Aspen Lane are tarmac (see Surfaces) |
 | `lawns` | `{kind, r}`: `grass` (the green), `wood`, `park`, `basin` (pale oval, added), `verge` (added patches: Walnut junction, east strip and field, roundabout green). The kit draws every kind in the same grass colour. The house inventory treats `grass`, `wood`, `park`, `basin` as public green its drives and gardens route around, so the added patches are `verge`, which it ignores |
 | `water` | polygons: Little Beck (north only, south of the track); `quay`/`quayShade`/`shore` emptied on purpose |
 | `trees` | `[x, y, speciesIndex, heightMetres-as-string]`; `species`: `Green tree` (cluster and scattered, estimated), `Green tree (spreading)` (the lone rounded tree east of the cluster), `Hedge`, `Beck tree`, `Woodland`/`Park tree` (prep's illustrative fill outside the estate) |
 | `hedges` | polylines of the eastern, western and Aspen Lane north hedges (`p`, `height`, `width`, and `border: true` on the last: a garden boundary) for a continuous hedge mesh (nothing draws it yet); the same lines are also seeded with `Hedge` trees (the western one has one gap, plot-01's drive) |
 | `streets` | named centrelines: Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane, Butt Lane (`{name, p}`) |
-| `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the `Beck lane walk`, the stretch of the mapped lane north of Little Beck (nobody walks across the green). Driveway journeys are for the later agents. |
+| `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on Mulberry Lane's and Butt Lane's pavements and along the edges of the four spur streets (two routes each, one per side, on the shared surface), plus the `Beck lane walk`, the stretch of the mapped lane north of Little Beck (nobody walks across the green). Driveway journeys are for the later agents. |
 | `furniture` | 26 street lamps `{k:'lamp', x, y}` (25 illustrative, see Street lamps, plus one hand-placed; any lamp stops the kit adding its own) and one large bench `{k:'bench-large', x, y, a}` in the roundabout green (`a` = the direction it faces, scene degrees; the kit's own `bench` is a fixed 1.6 m slab facing south, so `src/engine/journeys.js` section 2c draws this one, about 1.8 times the size, with its own depth sorting and shadow). Hand-placed items carry a `reason` in corrections.json and survive a re-run of `lamps.py` |
 | `centerlines` | prep's lane line (Butt Lane only; Aspen Lane has none); `markings`, `pois`, `boats`, `sand`, `rails`: empty |
 | `corrections` | provenance list of every correction applied, with `estimated` flags |
@@ -96,18 +96,28 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   east footway, its crowns overhanging the footway edge by about 0.6 m, as one run from the south-west corner of the
   roundabout green to the south edge of the plot. It has no breaks: the house inventory routes drives round
   hedges (`src/scene/houses/derive.ts`), so plot-01's drive reaches Aspen Lane. Both lines are estimated.
-- **Aspen Lane north hedge** (`hedge-aspen-north`, owner's brief): the footway along the north side of Aspen Lane's straight is replaced by bushes
-  from plot-02's east boundary (scene x about -63.5) to the Maple Walk corner (about x -38). `path_cuts` (`aspen-north-footway`) subtracts an
-  ENU quad from `scene.paths` (a new correction kind in `prepare.py`); plot-02's own footway in front of its door and Maple Walk's footway
-  stay. The hedge is a low (about 2 m), bushy `Hedge` row on the old footway, a garden boundary (`border: true`): the gardens end at it, no
-  fence runs beside it and no drive crosses it. It is estimated. The pedestrian routes along that side are not used by any walker. The
-  whole north side would read as one hedge if it ran on past plot-02 to the arm too, but only the marked stretch is done. The
+- **Aspen Lane north hedge** (`hedge-aspen-north`, owner's brief): Aspen Lane's straight has bushes along its north side
+  from plot-02's east boundary (scene x about -63.5) to the Maple Walk corner (about x -38), where the footway used to be (it went with
+  all the spur footways, see *No footways on the spur streets*). The hedge is a low (about 2 m), bushy `Hedge` row beside the kerb, a garden boundary (`border: true`): the gardens end at it, no
+  fence runs beside it and no drive crosses it. It is estimated. The rest of the north side is front lawn to the kerb, not hedge. The
   hedge stops west of plot-08's garage (gp2) and follows the narrowed kerb (next item).
+- **No footways on the spur streets** (`no_sidewalk`, owner's brief: "There is no pavement, except along Mulberry Lane"): inside the
+  estate only Mulberry Lane has footways, on both sides. Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane are shared surfaces. Butt Lane,
+  the main road outside the estate, keeps its footways. `prepare.py` tags the OSM ways of the streets named in `no_sidewalk.streets`
+  `sidewalk=no`, so the kit's `prep.py` draws no footway for them (and its walkers keep to the lane's edges). Mulberry Lane's footway
+  is the kit's, unchanged: a spur's carriageway cuts it where it leaves on its own side, as before. Everything the footways stood on is
+  grass: a `verge` lawn (`no-sidewalk-verge`) covers the ground within 9 m of those carriageways (and of Apple Tree Lane's unnamed
+  service stub, `no_sidewalk.ways`), minus roads, buildings and water; gardens, drives and fences are drawn over it, so it shows
+  only where no plot reaches the road (the green's edge, the bend, the dead ends). The garden raster sees no footway either, so gardens
+  run to the carriageway, fences keep 0.25 m clear of it and drives meet it directly (the in-curtilage parking of plot-22, plot-23, plot-31, plot-40 and plot-62
+  moved by 0.2 to 7.5 m as the front land opened up; no garage moved: `garages.mjs` re-places them in the same spots).
+  The kerb or red-brown edge course stays. `road_joins` no longer rounds a footway at the Maple Walk bend (`path_r` is gone), and the earlier
+  `path_cuts` correction (`aspen-north-footway`) is folded in. `tests/city.test.ts` checks that footways exist only along Mulberry Lane and Butt Lane.
 - **Aspen Lane narrowed on its north side** (`road_narrowings`, `aspen-north-narrow`, applied in `prepare.py` right after the roads
   are merged, before the garages are checked against them): only 1.9 to 2.6 m of land lay between plot-08's south wall and the carriageway
   (7 m wide: prep's residential default, not a survey), too little for its garage. The carriageway's north edge is cut back south by up to
   1.99 m (stations `[east, north, metres]`, smoothstep between them: flat from about x -48 to -38 beside plot-08, back to the old edge about
-  15 m to the west and at the Maple Walk bend), leaving 5.0 m at the narrowest. The south kerb and footway do not move. The street
+  15 m to the west and at the Maple Walk bend), leaving 5.0 m at the narrowest. The south kerb does not move. The street
   centreline moves half as far, so the traffic lanes stay inside the kerbs and no lamp lies on the carriageway (`prepare.py` asserts it).
   The correction is recorded in `scene.corrections` (`road_narrowing`), estimated, a layout choice.
 - **Aspen Lane's north arm moved east** (`osm_node_shifts`, owner's brief): in OSM the arm's carriageway touches the back
@@ -118,7 +128,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   (-85.4, -55.9), (-84.4, -73.9), the south-west bend (-82.8, -77.1) and (-79.6, -78.2), then the old line east to the
   Maple Walk bend at (-30.6, -75.0). The arm's lamp moved 3.5 m with it, the lamp that stood inside the hedge moved onto
   the footway's middle. The house inventory, drives, garages and car journeys are all derived from these roads, so they
-  follow (checked: no drive, garage or house footprint meets the arm's carriageway or footways).
+  follow (checked: no drive, garage or house footprint meets the arm's carriageway).
 - **Surfaces** (`prepare.py`, drawn by `journeys.js` section 2b and the kit's centre line): Maple Walk, Walnut Lane and
   Apple Tree Lane are herringbone block paving; Mulberry Lane, Butt Lane and Aspen Lane are tarmac. Aspen Lane's tarmac
   starts 3.5 m before the Maple Walk bend node, a flat cut across the carriageway just beyond the rounded corner (the
@@ -132,9 +142,9 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   at the roundabout, between the two footways, the garage to the east and the house to the south; the large bench stands
   at its north edge, see Street furniture). Houses, gardens, fences, roads and footways are drawn over them.
 - **Maple Walk corner** (`road_joins`): Maple Walk and Aspen Lane are two OSM ways meeting at one node (a 60 degree
-  bend). Each ended in a flat cap, which left a notch in the carriageway's outer corner (a stepped kerb), a footway that
-  stopped in a point and a jagged kerb line. A disc at the node of the carriageway's half-width (3.5 m) and the
-  footway's outer edge (5.3 m), unioned into `roads` and `paths`, rounds it as a single way would. The same flat-cap
+  bend). Each ended in a flat cap, which left a notch in the carriageway's outer corner (a stepped kerb) and a jagged kerb
+  line. A disc at the node of the carriageway's half-width (3.5 m), unioned into `roads`, rounds it as a single way would
+  (it once rounded a footway too, until the spur footways went). The same flat-cap
   notch where Apple Tree Lane (7 m) turns into its 4.2 m service stub got a 2.1 m disc. The junction with Mulberry Lane
   was inspected from three yaws and is clean.
 - **Green space**: tree cluster (13 slender broadleaf, 10-12.4 m, centre ENU (-39, 49), radius 7.5 m) after the Street
@@ -276,13 +286,15 @@ Street centrelines in the scene: Mulberry Lane (187 m), Maple Walk (59 m), Aspen
 The kit puts a lamp every 24 m along every pedestrian route when a scene has no mapped lamps. Here that would light the
 green's north track, the north footway and the walk across the green, none of which are lit, so the lamps are explicit:
 25 slim columns in `scene.furniture` (`{k: 'lamp', x, y}`), which makes the kit skip its automatic ones. They stand at the
-back of the footway on the five estate streets and the Butt Lane approach only, about 27 m apart, alternating sides where
-both sides have a footway, and clear of drive mouths (checked against the derived driveways), junction corners and the
+back of the footway on Mulberry Lane and the Butt Lane approach, and at the road's edge (0.5 m off the carriageway) on the four spur
+streets, which have no footway (14 lamps moved there from the old footway's back, on the same side and at the same spacing; four of them
+slid 2 m along the kerb to clear a drive mouth). They are about 27 m apart, alternating sides where
+both sides had a footway, and clear of drive mouths (checked against the derived driveways), junction corners and the
 mini-roundabout. **They are illustrative, not surveyed**; the real lamp positions are unknown.
 
 The positions live in `tools/map/corrections.json` (`furniture`, ENU like every other correction) and `prepare.py` only
-converts them and asserts each is on a footway and outside every building. `tools/map/lamps.py` proposes them from the
-`streets` centrelines and footway polygons in `scene.json`; it needs `data/map/drives.json` (drives dumped from the
+converts them and asserts each is on a footway or, where there is none, within 1.5 m of one or the carriageway but never in it, and outside every building. `tools/map/lamps.py` proposes them from the
+`streets` centrelines and footway polygons in `scene.json` (the road's edge on the `no_sidewalk` streets); it needs `data/map/drives.json` (drives dumped from the
 inventory, ignored) and rewrites only the generated lamps in the `furniture` block (hand-placed items with a `reason`, the bench and the lamp at the top of Maple Walk's corner, are kept). Re-run it only if streets, footways or houses move:
 
 ```sh
@@ -292,7 +304,7 @@ node -e "import('./src/scene/houses.ts').then(({driveways}) => require('node:fs'
 
 ## Street furniture by hand
 
-- **Lamp at the top of Maple Walk's corner** (owner's brief): on the back of the footway where Maple Walk bends into Aspen
+- **Lamp at the top of Maple Walk's corner** (owner's brief): at the road's edge where Maple Walk bends into Aspen
   Lane, in front of the semi-detached pair plot-14/plot-15, on the line of the pair's party wall (scene about
   (-31.4, -80.6)). Like every lamp it is a kit lamp, so it has a light pool at Night.
 - **Large bench** (owner's brief): `{k:'bench-large', x, y, face}` in corrections.json (`face` = the direction it looks,
