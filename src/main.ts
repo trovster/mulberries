@@ -106,6 +106,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     const svg = b.querySelector('svg');
     if (svg) icons[b.dataset.s!] = svg.outerHTML;
   });
+  icons.snow = icons.winter;
+  icons.rain = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14.5a4.2 4.2 0 0 1-.6-8.3A5.8 5.8 0 0 1 17.6 7.2 3.7 3.7 0 0 1 17 14.5Z" fill="#d3dfe4"/><path d="m8 17.5-1 3m5-3-1 3m5-3-1 3"/></svg>';
   const chipSeasons = SEASONS.filter((s) => !s.sub);
   const subSeasons = SEASONS.filter((s) => s.sub); // Rain (autumn), Snow (winter): one toggle each, shown only in the parent season
   q('.season-box .subhead').textContent = CITY.seasonLabel || 'Season';
@@ -133,7 +135,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       b.type = 'button';
       b.className = 'chip';
       b.dataset.sub = s.id;
-      b.textContent = '+ ' + s.label;
+      b.innerHTML = (icons[s.id] || '') + ' ' + esc(s.label);
       b.onclick = () => selectSeason(season === s.id ? s.sub! : s.id);
       return b;
     }),
