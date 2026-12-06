@@ -204,7 +204,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     osm +
     ' · ODbL</dd>' +
     '<dt>Credits</dt><dd>' +
-    [osm + ' (ODbL)', ...(CITY.credits ?? []).map((c) => link(c.label, c.url)), 'Pocket City by April Zhu, which builds on Tolga Cohce’s iso-figure'].join(' · ') +
+    [osm + ' (ODbL)', ...(CITY.credits ?? []).map((c) => link(c.label, c.url)), 'drawing kit by April Zhu, which builds on Tolga Cohce’s iso-figure'].join(' · ') +
     '</dd></dl>';
 
   /* ---------- interaction (the same as the Pocket City atlas) ---------- */

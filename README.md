@@ -8,7 +8,7 @@ It is one static page with no backend or public API, prepared for [mulberries.tr
 
 - **Views:** Cinematic (the default: a fixed, symmetric diamond of the whole plate, yaw 135), Bird's-eye (square-on, north almost up, yaw -90), five street views (Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane) and a Green space view focused on the trees. Choosing a view recentres the camera.
 - **Seasons:** Spring, Summer, Autumn and Winter, opening on the current month in `Europe/London`. Each season has at most one optional sub-season, shown only in its parent: **+ Rain** in Autumn, **+ Snow** in Winter. Both start off and switch off when you leave the season.
-- **Day and Night:** a Day | Night control in the season box, independent of the season (it combines with rain and snow). Night sinks the colours to dusk, lights every street lamp and some windows; click the one house with its lights to switch them on or off.
+- **Day and Night:** a Day | Night control in the season box, independent of the season (it combines with rain and snow). In the sidebar the Rain or Snow toggle (Autumn and Winter only) is a full-width row above Day | Night; on a phone Day | Night sits on the left of the second row and the toggle under Winter, so the layout does not move in Spring and Summer. Night sinks the colours to dusk, lights every street lamp and some windows; click the one house with its lights to switch them on or off.
 - **Legend and Notes:** the clickable legend flies to homes, streets, trees and Little Beck; Notes lists the sources, approximations and every credit (the page has no footer). The page behind the Notes dialog is blurred.
 - **Controls:** drag to turn; pan with Shift, ⌘ or Ctrl + drag, a right-drag, or two fingers (which also pinch to zoom), clamped to the plot; pinch or scroll to zoom; `+`/`-`; arrow keys; `Home` (or double-click) to recentre; `Space` to pause the simulation; `R` or the rotate button to turn the camera slowly (about 5°/s, in whatever view is active; off by default and independent of pause). Click the compass to face north.
 - **Reduced motion:** with `prefers-reduced-motion` the page starts paused, camera moves jump, and changing views never starts the simulation or the rotation.
@@ -60,13 +60,13 @@ npm run render -- --view cine,bird --season summer,winter
 
 `public/favicon.svg` is the one hand-edited icon: a house and tree in the Pocket City look. `npm run icons` (`tools/icons.mjs`, needs `rsvg-convert`) writes `favicon-16.png`, `favicon-32.png`, `favicon.ico` (PNG-in-ICO: 16, 32, 48), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`. `public/site.webmanifest` and the head tags in `index.html` link them.
 
-`npm run social` (`tools/render-social.mjs`) builds `dist/`, serves it with `vite preview` and renders the real miniature in headless Chrome (Summer, paused, fixed time and camera), then composites it onto a paper panel with the icon, title and domain:
+`npm run social` (`tools/render-social.mjs`) builds `dist/`, serves it with `vite preview` and renders the real miniature in headless Chrome (Summer, paused, fixed time and camera), then composites it onto a paper panel with the kicker, title and domain (no icon). The OG and square images use the Cinematic view (yaw 135, pitch 33) with left-aligned text, the kicker at the top and the domain in the footer; the story uses the Bird's-eye view (yaw -90, pitch 73, square-on) with everything centred:
 
 - `public/og-image.png`: 1200 x 630 (also the `og:image` and `twitter:image`).
 - `public/square-image.png`: 1200 x 1200.
 - `public/story-image.png`: 1080 x 1920.
 
-Output is byte-identical between runs on the same machine. Re-run it after the houses or seasons change. Options: `--only og|square|story`, `--no-build`, `--url URL` and `--camera '{"yaw":55,"pitch":58,"zoom":1.3}'`.
+Output is byte-identical between runs on the same machine. Re-run it after the houses or seasons change. Options: `--only og|square|story`, `--no-build`, `--url URL` and `--camera '{"zoom":1.2,"z":0}'`.
 
 ## Map authoring
 

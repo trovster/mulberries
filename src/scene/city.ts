@@ -137,10 +137,10 @@ export const city: City = {
   cameras,
   views,
   legend: [
-    { name: 'Homes', source: 'OpenStreetMap · planning', count: '68', icon: 'buildings', camera: legendCameras.homes },
+    { name: 'Homes', source: 'OpenStreetMap', count: '68', icon: 'buildings', camera: legendCameras.homes },
     { name: 'Streets', source: 'OpenStreetMap', count: '6', icon: 'streets', camera: legendCameras.streets },
-    { name: 'Trees and green space', source: 'OpenStreetMap · estimated', count: '174', icon: 'trees', camera: legendCameras.trees },
-    { name: 'Little Beck', source: 'OpenStreetMap · estimated', count: '', icon: 'water', camera: legendCameras.beck },
+    { name: 'Trees and green space', source: 'OpenStreetMap', count: '174', icon: 'trees', camera: legendCameras.trees },
+    { name: 'Little Beck', source: 'OpenStreetMap', count: '', icon: 'water', camera: legendCameras.beck },
   ],
 
   notes: [
@@ -201,5 +201,6 @@ export const city: City = {
   credits: [
     { label: 'Met Office', url: metSeasons },
     { label: 'North East Lincolnshire Council planning', url: planning },
+    { label: 'Pocket City', url: 'https://april-zhu.com/pocketcity' },
   ],
 };

@@ -8,8 +8,10 @@
 //
 // For each format: summer, paused, simulation time fixed, camera fixed, all page chrome hidden so the stage canvas
 // fills a viewport the size of the artwork panel (device scale 2). Waits for `__pocket.state.idle`, grabs the canvas
-// bitmap, then composites it in headless Chrome onto the branded paper panel (icon, title, rule, domain, credit).
-// Same page + same Chrome + same fonts = byte-identical PNGs. Edit SCENE below to reframe.
+// bitmap, then composites it in headless Chrome onto the branded paper panel (kicker, title, rule, domain; no icon).
+// OG and square use the page's Cinematic view (yaw 135, pitch 33, the diamond) with the text left-aligned: kicker at the
+// top, domain in the footer. Story uses the Bird's-eye view (yaw -90, pitch 73, square-on) with everything centred.
+// Same page + same Chrome + same fonts = byte-identical PNGs. Edit FORMATS below to reframe.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -30,28 +32,27 @@ const SEASON = 'summer';
 const TIME = 8; // simulation seconds: where the traffic and trees are drawn
 // The images' zoom is x the page's old whole-plate fit (302 / (size x 1.62)), kept here so the page's own fit can change without changing them.
 const FIT_ZOOM = 0.746;
-// Camera per format: yaw/pitch in degrees, `zoom` x FIT_ZOOM, x/y/z shift the centre.
-// `panel` is the miniature's rectangle on the artwork [x, y, w, h]; the rest is the branded text on paper.
+// Camera per format: yaw/pitch in degrees, `zoom` x the Cinematic view's own zoom, x/y/z shift the centre. `view` is the page view the
+// shot starts from. `panel` is the miniature's rectangle on the artwork [x, y, w, h]; the rest is the branded text on paper:
+// kicker [x, baseline, size], title [[line, x, baseline]...], rule [x, y, w, h], url (the domain) [x, baseline, size]. `align` is the text anchor.
 const FORMATS = {
   og: {
-    file: 'og-image.png', width: 1200, height: 630, panel: [380, 16, 804, 598],
-    camera: { yaw: -35, pitch: 33, zoom: 1.0, y: -2 },
-    icon: [44, 44, 76], kicker: [44, 190, 12], title: [['The', 44, 268], ['Mulberries', 44, 334]], titleSize: 62,
-    rule: [44, 366, 52, 3], url: [44, 408, 18], credit: [44, 584, 13],
+    file: 'og-image.png', width: 1200, height: 630, panel: [380, 16, 804, 598], align: 'left',
+    camera: { yaw: 135, pitch: 33, zoom: 0.97, z: 0 },
+    kicker: [44, 60, 12], title: [['The', 44, 268], ['Mulberries', 44, 334]], titleSize: 62,
+    rule: [44, 366, 52, 3], url: [44, 590, 18],
   },
   square: {
-    file: 'square-image.png', width: 1200, height: 1200, panel: [56, 286, 1088, 858],
-    camera: { yaw: -35, pitch: 47, zoom: 0.93, y: -4 },
-    icon: [56, 56, 96], kicker: [180, 80, 14], title: [['The Mulberries', 180, 156]], titleSize: 76,
-    rule: [180, 186, 64, 3], url: [180, 232, 24], credit: [56, 1170, 17],
+    file: 'square-image.png', width: 1200, height: 1200, panel: [56, 330, 1088, 700], align: 'left',
+    camera: { yaw: 135, pitch: 33, zoom: 0.97, z: 0 },
+    kicker: [56, 92, 16], title: [['The Mulberries', 56, 192]], titleSize: 96,
+    rule: [56, 228, 72, 3], url: [56, 1148, 22],
   },
   story: {
-    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 320, 968, 1504],
-    // turned so the estate's long diagonal (houses at the roundabout, the green to the north-east) runs up the portrait panel;
-    // zoomed so it fills it, with the field corners cropped
-    camera: { yaw: -135, pitch: 52, zoom: 1.72, x: 8, y: 14 },
-    icon: [56, 56, 120], kicker: [212, 90, 17], title: [['The Mulberries', 212, 178]], titleSize: 90,
-    rule: [212, 206, 72, 4], url: [212, 256, 28], credit: [56, 1884, 19],
+    file: 'story-image.png', width: 1080, height: 1920, panel: [56, 650, 968, 930], align: 'center',
+    camera: { yaw: -90, pitch: 73, zoom: 1.377, y: -2 },
+    kicker: [540, 330, 20], title: [['The Mulberries', 540, 460]], titleSize: 112,
+    rule: [504, 496, 72, 4], url: [540, 560, 30],
   },
 };
 const only = opt('only');
@@ -138,11 +139,10 @@ const capture = async (f) => {
   return ev(`document.getElementById('fig').toDataURL('image/png')`);
 };
 
-const iconSvg = fs.readFileSync(path.join(root, 'public/favicon.svg'), 'utf8');
-const COMPOSE = (f, miniature, icon) => `(async()=>{
+const COMPOSE = (f, miniature) => `(async()=>{
   const f=${JSON.stringify(f)};
   const load=(src)=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('image'));i.src=src});
-  const [mini,icon]=await Promise.all([load(${JSON.stringify(miniature)}),load(${JSON.stringify(icon)})]);
+  const mini=await load(${JSON.stringify(miniature)});
   const c=document.createElement('canvas');c.width=f.width;c.height=f.height;
   const x=c.getContext('2d');x.imageSmoothingQuality='high';
   const INK='#263c35',MUTED='#626c60',RUST='#ac4931',RULE='#cfcfc0',SERIF='"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif',MONO='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',SANS='"Helvetica Neue",Arial,sans-serif';
@@ -152,18 +152,16 @@ const COMPOSE = (f, miniature, icon) => `(async()=>{
   x.fillStyle='#fffcf3';x.fillRect(px,py,pw,ph);
   x.drawImage(mini,px,py,pw,ph);x.restore();
   x.strokeStyle=RULE;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,pw,ph,10);x.stroke();
-  x.drawImage(icon,f.icon[0],f.icon[1],f.icon[2],f.icon[2]);
-  x.fillStyle=RUST;x.font='600 '+f.kicker[2]+'px '+MONO;x.letterSpacing=(f.kicker[2]*.14)+'px';
-  x.fillText('LACEBY \\u00b7 NORTH EAST LINCOLNSHIRE',f.kicker[0],f.kicker[1]);x.letterSpacing='0px';
+  x.textAlign=f.align;const ls=f.kicker[2]*.14;
+  x.fillStyle=RUST;x.font='600 '+f.kicker[2]+'px '+MONO;x.letterSpacing=ls+'px';
+  x.fillText('LACEBY \\u00b7 NORTH EAST LINCOLNSHIRE',f.kicker[0]+(f.align==='center'?ls/2:0),f.kicker[1]);x.letterSpacing='0px';
   x.fillStyle=INK;x.font=f.titleSize+'px '+SERIF;
   for(const [t,tx,ty] of f.title)x.fillText(t,tx,ty);
   x.fillStyle=RUST;x.fillRect(...f.rule);
   x.fillStyle=MUTED;x.font=f.url[2]+'px '+MONO;x.fillText('mulberries.trovster.com',f.url[0],f.url[1]);
-  x.font='italic '+f.credit[2]+'px '+SERIF;x.fillText('A Pocket City miniature \\u00b7 drawing kit by April Zhu',f.credit[0],f.credit[1]);
   return c.toDataURL('image/png');
 })()`;
 
-const iconUrl = 'data:image/svg+xml;base64,' + Buffer.from(iconSvg).toString('base64');
 const written = [];
 for (const [name, f] of Object.entries(FORMATS)) {
   if (only && only !== name) continue;
@@ -172,7 +170,7 @@ for (const [name, f] of Object.entries(FORMATS)) {
   await send('Emulation.setDeviceMetricsOverride', { width: f.width, height: f.height, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: 'about:blank' });
   await sleep(200);
-  const png = await ev(COMPOSE(f, miniature, iconUrl));
+  const png = await ev(COMPOSE(f, miniature));
   const out = path.join(root, 'public', f.file);
   fs.writeFileSync(out, Buffer.from(png.split(',')[1], 'base64'));
   written.push(out);
