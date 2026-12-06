@@ -139,7 +139,7 @@ export const city: City = {
   legend: [
     { name: 'Homes', source: 'OpenStreetMap · planning', count: '68', icon: 'buildings', camera: legendCameras.homes },
     { name: 'Streets', source: 'OpenStreetMap', count: '6', icon: 'streets', camera: legendCameras.streets },
-    { name: 'Trees and green space', source: 'OpenStreetMap · estimated', count: '174', icon: 'trees', camera: legendCameras.trees },
+    { name: 'Trees and green space', source: 'OpenStreetMap · estimated', count: '201', icon: 'trees', camera: legendCameras.trees },
     { name: 'Little Beck', source: 'OpenStreetMap · estimated', count: '', icon: 'water', camera: legendCameras.beck },
   ],
 
@@ -159,7 +159,7 @@ export const city: City = {
     },
     {
       title: 'Streets and surfaces',
-      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways; the spur roads are specified in block paving. Walnut Lane, Maple Walk, Aspen Lane and Apple Tree Lane are drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb (the colours come from the Walnut Lane street photo); Mulberry Lane and Butt Lane stay tarmac.',
+      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways; the spur roads are specified in block paving. Walnut Lane, Maple Walk and Apple Tree Lane are drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb (the colours come from the Walnut Lane street photo); Maple Walk keeps its paving round the corner, where Aspen Lane turns to plain tarmac with a dashed white centre line along its straight. Mulberry Lane and Butt Lane stay tarmac too.',
       links: [{ label: 'Design and access statement', url: planning }],
     },
     {

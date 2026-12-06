@@ -32,7 +32,12 @@
     { "ref": "way/1290946578", "drop": 3.87, "reason": "The diagonal track at the north-east corner (this way plus way/586063896) is 42.4 m long from the hedge-corner junction; it now ends 21.2 m along, 50% of the way up the diagonal, as the owner asked. The way is 25.1 m long and runs outer end first, so its first 3.87 m go." }
   ],
 
-  "_name_fixes_text": "Any remaining 'Mullberry' string in the finished scene is an error; prepare.py asserts none exists.",
+  "osm_node_shifts": [
+    { "ref": "way/473786848", "nodes": [4678316019, 13086911607, 4678316022, 13086911608], "dx": 3.5, "dy": 0,
+      "reason": "Aspen Lane's north arm and its south-west bend (the way's first four nodes, dead end to the start of the straight) moved 3.5 m east in the scene frame. In OSM the arm's carriageway touches the back of Butt Lane's east footway, so the western hedge could not run past it. 3.5 m leaves room for the hedge (crowns about 2.4 m wide) between Butt Lane's footway and the arm's own west footway. Owner's brief; a layout choice, not a survey." }
+  ],
+
+  "_name_fixes_text":"Any remaining 'Mullberry' string in the finished scene is an error; prepare.py asserts none exists.",
 
   "estate_zone": {
     "ring": [[-98, -112], [-98, -2], [-70, 6], [-70, 128], [120, 128], [120, -112]],
@@ -69,9 +74,9 @@
       "reason": "Dense hedge/scrub belt down the east edge, between the public footpath and the drain (aerial: continuous dark mottled band ~8 m wide). Drawn as a close row of small 'Hedge' trees and also exported under scene.hedges as a polyline for a continuous hedge mesh."
     },
     {
-      "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "height": 2.4, "estimated": true,
-      "p": [[-82.1, -22.6], [-87.7, -56.2], [-93.5, -90.7]],
-      "reason": "Low bushy hedge row along the estate's west boundary, just inside the back of Butt Lane's east footway, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set; it skips Aspen Lane's carriageway where that meets Butt Lane's footway. Line and species are estimated, not surveyed."
+      "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "jitter": 0.2, "gaps": [[-92.94, -77.92, 2.0]], "height": 2.4, "estimated": true,
+      "p": [[-81.25, -9.12], [-82.97, -22.01], [-84.57, -29.86], [-86.18, -37.72], [-87.79, -45.57], [-89.4, -53.42], [-90.61, -61.33], [-95.34, -95.0]],
+      "reason": "Low bushy hedge row along the estate's west boundary, one continuous run from the south-west corner of the roundabout green (just inside the back of Butt Lane's east footway, its crowns overhanging the footway edge by about 0.6 m) down to the plot's south edge, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set. Aspen Lane's north arm is moved 3.5 m east (osm_node_shifts) so the carriageway no longer cuts it. The one break is plot-01's drive, which runs west across the hedge line to Butt Lane (gaps: centre ENU, radius 2 m). Line and species are estimated, not surveyed."
     }
   ],
 
@@ -150,7 +155,7 @@
     {"k": "lamp", "x": 76.1, "y": -27.3},
     {"k": "lamp", "x": -32.8, "y": -53.1},
     {"k": "lamp", "x": -23.4, "y": -32.0},
-    {"k": "lamp", "x": -80.2, "y": -44.2},
+    {"k": "lamp", "x": -76.7, "y": -44.7},
     {"k": "lamp", "x": -71.1, "y": -67.9},
     {"k": "lamp", "x": -47.6, "y": -70.6},
     {"k": "lamp", "x": 74.5, "y": -83.0},
@@ -163,10 +168,11 @@
     {"k": "lamp", "x": 51.5, "y": 44.4},
     {"k": "lamp", "x": 76.6, "y": 30.5},
     {"k": "lamp", "x": -102.9, "y": -0.3},
-    {"k": "lamp", "x": -83.4, "y": -18.3},
+    {"k": "lamp", "x": -84.2, "y": -18.2},
     {"k": "lamp", "x": -101.9, "y": -42.7},
     {"k": "lamp", "x": -106.3, "y": -69.7},
-    {"k": "bench", "x": -72.5, "y": -18, "estimated": true, "reason": "Bench in the middle of the roundabout-green lawn, facing south (the kit draws a bench along the scene's x axis, back to the north, so it cannot turn). Owner's brief; position estimated."}
+    {"k": "lamp", "x": -31.0, "y": -70.3, "estimated": true, "reason": "Hand-placed (owner's brief): the lamp at the top of Maple Walk's corner, on the back of the footway in front of the semi-detached pair plot-14/plot-15 where Maple Walk bends into Aspen Lane, on the line of the pair's party wall. Not surveyed."},
+    {"k": "bench-large", "x": -66.3, "y": -5.9, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, 0.25 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."}
   ],
   "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
 

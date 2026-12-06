@@ -82,10 +82,10 @@ if (JD) {
 
 /* ---------- 2b. block-paved streets: herringbone block paving ----------
    docs/research.md section 5: Walnut Lane is grey herringbone block paving with a red-brown edge course and a grey kerb
-   (Street View, trees.png); the other estate streets are specified the same way (the design and access statement calls the
-   spur roads block paving). Mulberry Lane and Butt Lane stay tarmac. The kit paints every carriageway as tarmac in one
+   (Street View, trees.png); Maple Walk and Apple Tree Lane are specified the same way (the design and access statement calls the
+   spur roads block paving). Mulberry Lane, Butt Lane and Aspen Lane stay tarmac (Aspen Lane's starts just round the Maple Walk bend). The kit paints every carriageway as tarmac in one
    polygon, so this wraps the kit's ground ink (paintGroundInk, drawn after the road fill and before markings, shadows and
-   cars) and repaints just SCENE.pave: the road polygons minus Mulberry Lane's and Butt Lane's carriageways, cut by
+   cars) and repaints just SCENE.pave: the road polygons minus the tarmac streets' carriageways, cut by
    tools/map/prepare.py, so a side road is paved from Mulberry Lane's kerb line and a dead end to its last metre. A flat
    block-grey tint at any zoom, the herringbone and the joints of the edge course only when the camera is close (UPX < .3). */
 const PAVED = SCENE.pave && SCENE.pave.length ? SCENE.pave : null;
@@ -131,6 +131,45 @@ function pavedStreets(ctx) {
 if (PAVED) {
   const groundInkBase = paintGroundInk;
   paintGroundInk = function (ctx) { groundInkBase(ctx); pavedStreets(ctx); };
+}
+
+/* ---------- 2c. the large bench ----------
+   The kit's `bench` furniture is a fixed 1.6 x .6 m slab that always faces south, so it cannot be scaled or turned. A
+   scene.furniture item {k:'bench-large', x, y, a} (a: the direction it faces, degrees in the scene frame) is drawn here
+   instead, about 1.8 times the kit's size: pushed into the kit's streetFurniture (so it sorts and is stamped like every other
+   street object) and given a cast shadow in the ground layer like the houses and trees have. */
+const BENCH = { L: 2.9, D: .85, seat: .8, thick: .1, back: 1.55, wood: '#b08a5e', iron: '#4d5457' };
+function benchParts(c, a) {
+  const r = a * Math.PI / 180, fx = [Math.cos(r), Math.sin(r)], ux = [fx[1], -fx[0]];   // fx: faces this way; ux: along the seat
+  const W = (u, v, z) => [c[0] + ux[0] * u + fx[0] * v, c[1] + ux[1] * u + fx[1] * v, z];
+  const box = (u0, u1, v0, v1, z0, z1, mat) => {
+    const Q = (k, s) => k === 0 ? [W(s, v0, z0), W(s, v1, z0), W(s, v1, z1), W(s, v0, z1)] : [W(u0, s, z0), W(u1, s, z0), W(u1, s, z1), W(u0, s, z1)];
+    const U = [ux[0], ux[1], 0], F = [fx[0], fx[1], 0], neg = n => n.map(x => -x);
+    return [[Q(0, u1), U], [Q(0, u0), neg(U)], [Q(1, v1), F], [Q(1, v0), neg(F)], [[W(u0, v0, z1), W(u1, v0, z1), W(u1, v1, z1), W(u0, v1, z1)], [0, 0, 1]]]
+      .filter(([, n]) => vis(n)).map(([q, n]) => shape(q, toneI(n, mat), .6)).join('');
+  };
+  const groove = (u0, u1, v, z, col) => '<path d="' + pd([W(u0, v, z), W(u1, v, z)], false) + '" fill="none" stroke="' + col + '" stroke-opacity=".7" stroke-linecap="round" style="stroke-width:' + (.035 * CAM_K).toFixed(2) + '"/>';
+  const h = BENCH.L / 2, d = BENCH.D / 2, wood = soft(BENCH.wood), iron = soft(BENCH.iron), dark = mix(BENCH.wood, '#2b2118', .45);
+  const vb = -d + .09, at = (u, v, z) => W(u, v, z);
+  const back = { at: at(0, -d + .04, (BENCH.seat + BENCH.back) / 2), svg: box(-h, h, -d, vb, BENCH.seat - .1, BENCH.back, wood) + (vis([-fx[0], -fx[1], 0]) ? groove(-h + .1, h - .1, -d - .002, BENCH.back - .28, dark) + groove(-h + .1, h - .1, -d - .002, BENCH.back - .6, dark) : '') + (vis([fx[0], fx[1], 0]) ? groove(-h + .1, h - .1, vb + .002, BENCH.back - .28, dark) + groove(-h + .1, h - .1, vb + .002, BENCH.back - .6, dark) : '') };
+  const seat = { at: at(0, 0, BENCH.seat - .05), svg: box(-h, h, -d, d, BENCH.seat - BENCH.thick, BENCH.seat, wood) + groove(-h + .06, h - .06, -d / 3, BENCH.seat + .002, dark) + groove(-h + .06, h - .06, d / 3, BENCH.seat + .002, dark) };
+  const legs = [-1, 1].map(s => ({ at: at(s * (h - .14), 0, BENCH.seat / 2), svg: box(s * (h - .14) - .07, s * (h - .14) + .07, -d + .05, d - .05, 0, BENCH.seat - BENCH.thick, iron) }));
+  return { svg: byDepth([back, seat, ...legs]), shadow: [[-h, -d], [h, -d], [h, d], [-h, d]].map(([u, v]) => W(u, v, 0)).concat([[-h, d], [h, d], [-h, -d], [h, -d]].map(([u, v]) => W(u, v, BENCH.seat))),
+           rear: [[-h, -d], [h, -d]].flatMap(([u, v]) => [W(u, v, 0), W(u, v, BENCH.back)]), fp: [[-h, -d], [h, -d], [h, d], [-h, d]].map(([u, v]) => W(u, v, 0).slice(0, 2)) };
+}
+const BENCHES = (SCENE.furniture || []).filter(fu => fu.k === 'bench-large');
+if (BENCHES.length) {
+  const benches = BENCHES.map(fu => {
+    const probe = benchParts([fu.x, fu.y], fu.a || 0), fp = probe.fp.map(q => [q[0] + (q[0] - fu.x) * .06, q[1] + (q[1] - fu.y) * .06]);
+    return { fp, h: BENCH.back, draw: () => benchParts([fu.x, fu.y], fu.a || 0).svg, at: [fu.x, fu.y], a: fu.a || 0 };
+  });
+  for (const b of benches) streetFurniture.push(obj(b.fp, b.h, b.draw));
+  const groundBench = cityGround;
+  cityGround = function () {   // the shadow in the same wash as the houses' and trees' (kit's cityGround), clipped to the plate
+    let sh = '';
+    for (const b of benches) { const p = benchParts(b.at, b.a); sh += castShadow(p.shadow) + castShadow(p.rear); }
+    return groundBench() + clipTo(atZ(BASE_CORNERS, 0), '<g opacity="' + (SEASON.wet ? '.18' : SEASON.haze ? '.14' : SEASON.snow ? '.3' : '.45') + '">' + sh + '</g>');
+  };
 }
 
 /* ---------- 3. cars ---------- */

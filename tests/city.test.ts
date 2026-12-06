@@ -143,10 +143,10 @@ test('the hedge is hawthorn: blossom, autumn and winter colours; the scene has a
   assert.equal(validateCity(city, real).warnings.filter((w) => /tree rule|same on screen/.test(w)).length, 0);
 });
 
-test('block paving: Walnut, Maple, Aspen and Apple Tree Lane from their ends to Mulberry Lane\'s kerb; Mulberry and Butt Lane stay tarmac', () => {
+test('block paving: Walnut, Maple and Apple Tree Lane from their ends to Mulberry Lane\'s kerb; Mulberry, Butt and Aspen Lane stay tarmac', () => {
   const sc = real as unknown as { pave: Pt[][][]; streets: { name: string; p: Pt[] }[] };
   const lines = (name: string): Pt[][] => sc.streets.filter((s) => s.name === name).map((s) => s.p);
-  for (const name of ['Walnut Lane', 'Maple Walk', 'Aspen Lane', 'Apple Tree Lane']) {
+  for (const name of ['Walnut Lane', 'Maple Walk', 'Apple Tree Lane']) {
     for (const p of lines(name)) {
       for (const [a, b] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {   // 6 m in from each end, along the street
         const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -156,7 +156,25 @@ test('block paving: Walnut, Maple, Aspen and Apple Tree Lane from their ends to 
       assert.ok(inAny(mid, sc.pave), `${name}: its middle is not block paving`);
     }
   }
-  for (const name of ['Mulberry Lane', 'Butt Lane']) for (const p of lines(name)) for (const q of p) assert.ok(!inAny(q, sc.pave), `${name} must stay tarmac at ${q}`);
+  for (const name of ['Mulberry Lane', 'Butt Lane', 'Aspen Lane']) for (const p of lines(name)) for (const q of p.slice(0, name === 'Aspen Lane' ? -1 : p.length)) assert.ok(!inAny(q, sc.pave), `${name} must stay tarmac at ${q}`);   // Aspen's last node is the Maple Walk bend, which stays paved
+  const [aspen] = lines('Aspen Lane'), bend = aspen[aspen.length - 1];
+  assert.ok(inAny(bend, sc.pave), 'Maple Walk keeps its paving round the bend');
+});
+
+test('Aspen Lane has a centre line along its straight, from the Maple Walk bend; the western hedge is one unbroken run clear of every road', () => {
+  const sc = real as unknown as { centerlines: { name: string; p: Pt[] }[]; streets: { name: string; p: Pt[] }[]; hedges: { id: string; p: Pt[] }[]; trees: [number, number, number, string][]; species: string[]; roads: Pt[][][] };
+  const line = sc.centerlines.find((l) => l.name === 'Aspen Lane')!;
+  assert.ok(line && line.p.length >= 3, 'no Aspen Lane centre line');
+  const aspen = sc.streets.find((s) => s.name === 'Aspen Lane')!.p, bend = aspen[aspen.length - 1];
+  assert.ok(Math.hypot(line.p[0][0] - bend[0], line.p[0][1] - bend[1]) < 5, 'the line starts just after the corner');
+  assert.ok(line.p.every((q) => inAny(q, sc.roads)), 'the centre line stays on the carriageway');
+  assert.ok(Math.min(...line.p.map((q) => q[0])) > aspen[2][0], 'it ends before the south-west bend');
+  const hedge = sc.trees.filter((t) => sc.species[t[2]] === 'Hedge' && t[0] < -75);
+  const ys = hedge.map((t) => t[1]).sort((a, b) => a - b);
+  assert.ok(ys[0] < -110 && ys[ys.length - 1] > -30, 'the hedge runs from the roundabout green to the south edge');
+  const gaps = ys.map((y, i) => (i ? y - ys[i - 1] : 0)).filter((g) => g > 2.6);
+  assert.ok(gaps.length <= 1 && gaps.every((g) => g < 6), `gaps in the western hedge: ${gaps}`);   // the one break is plot-01's drive mouth
+  assert.ok(hedge.every((t) => !inAny([t[0], t[1]], sc.roads)), 'a hedge tree stands in the road');
 });
 
 test('the plot hugs the estate: every house whole with a margin, the roundabout with a short stub of Butt Lane', () => {
