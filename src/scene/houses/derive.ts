@@ -2,7 +2,7 @@
    drives. Pure and deterministic; no Vite imports (tests run it in Node). */
 import type { Chimney, Confidence, Driveway, Frame, FrontGable, Garage, Group, House, HouseData, HouseForm, Opening, OpeningKind, ParkingSpot, Pt, WallOpenings } from './types.ts';
 import { SPECS, type TypeSpec } from './specs.ts';
-import { FIRST_FLOOR, GARAGES, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
+import { FIRST_FLOOR, GARAGES, GARAGE_DOORS, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
 import { buildGardens } from './gardens.ts';
 import { Grid, add, along, angle, ccw, centroid, dot, inRings, len, nearestOnRings, distToRing, pathLength, ribbon, rot, round, roundPt, sub, unit, ringDistance } from './geometry.ts';
 
@@ -321,6 +321,7 @@ export function buildInventory(scene: SceneInput): HouseData {
     const owner = houseOf.get(houses.find((h) => h.id === owners[0])!.building)!;
     let best: { n: Pt; drive: Driveway; len: number } | null = null;
     for (const n of [ax, [-ax[0], -ax[1]] as Pt]) {
+      if (GARAGE_DOORS[g.id] && dot(n, GARAGE_DOORS[g.id]) < 0) continue;   // a joined double garage keeps its doors on one side
       const heading: Pt = [-n[0], -n[1]];
       const spotC = add(g.obb.c, n, L / 2 + 2.45);
       if (!carClear(spotC, n)) continue;   // the car at the door must not stand on a wall or another garage

@@ -3,7 +3,7 @@
    of footprints was matched to the plan's run of plots by position along the street, by pairing (shared walls) and by
    footprint size against the type's drawn size. Pair, detached and terrace counts agree with the plan overall (24 pairs,
    15 + 1 detached, 4 + 1 terraced). Rows are keyed by the OSM way id; no house numbers are shipped. */
-import type { HouseTypeName } from './types.ts';
+import type { HouseTypeName, Pt } from './types.ts';
 
 /** [OSM way id as scene id, rev O plot, type, why the fit is doubtful] */
 export type PlotRow = [string, number, HouseTypeName, string?];
@@ -40,6 +40,8 @@ export const PLOTS: PlotRow[] = [
 export const TURNS: [string, string, string][] = [
   ['w1362614614', 'w1362614615', 'plot-69 fronted away from Walnut Lane at the end of the street; turned to face the lane like plot-68'],
   ['w1362614010', 'w1362614009', 'plot-04 fronted north onto Mulberry Lane; turned to face Maple Walk like plot-05 and the rest of its side of the street'],
+  ['w1362614589', 'w1362614588', 'plot-41 fronted west onto the block\'s inner side; turned to front east like plot-43/plot-44 below it, so its rear gardens lie on the west'],
+  ['w1362614590', 'w1362614588', 'plot-42 as plot-41: the pair fronts east'],
 ];
 
 /** Which dwellings each garage serves, first = the one whose drive runs to it. Where the plans draw a "shared double garage" for a
@@ -48,7 +50,7 @@ export const TURNS: [string, string, string][] = [
     placed by tools/map/garages.mjs. */
 export const GARAGES: Record<string, number[]> = {
   gw1: [60], gw2: [61], gw3: [63], gw4: [64], gw5: [67], gw6: [69],
-  ga1: [36], ga2: [35], ga3: [37], ga4: [38], ga6: [39], ga7: [40], ga5: [42],
+  ga1: [36], ga2: [35], ga3: [37], ga4: [38], ga6: [39], ga5: [42],   // plot-40 has no garage (it parks on its drive); ga2+ga3 and ga4+ga6 are joined double garages
   gs1: [30], gs2: [32], gs3: [34],
   gm2: [24], gm4: [26], gm5: [27],
   // Maple Walk: every home (singles have their own, pairs share one)
@@ -56,6 +58,10 @@ export const GARAGES: Record<string, number[]> = {
   // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
   gp3: [3], gm11: [59, 58],
 };
+
+/** The way a garage's door faces (a scene direction), where the shorter-drive rule would not keep the doors of a joined double garage on
+    one side: ga2 + ga3 face east into the block, ga4 + ga6 face south. A garage not listed takes the end with the shorter drive. */
+export const GARAGE_DOORS: Record<string, Pt> = { ga2: [1, 0], ga3: [1, 0], ga4: [0, -1], ga6: [0, -1] };
 
 /** First-floor window counts that differ from the type's rhythm, per plot (owner's correction): the pair plot-14/plot-15 is wider than the
     other Ash pairs (6.8 m a unit). Each house has two first-floor windows on its front wall plus the one in the shared front gable, and two

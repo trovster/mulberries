@@ -445,14 +445,14 @@
       "id": "ga2",
       "type": "garage",
       "centre": [
-        53.9,
-        -46.2
+        55.5,
+        -47.5
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": 168.43,
+      "angle": 170.75,
       "estimated": true,
       "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-35 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
@@ -475,14 +475,14 @@
       "id": "ga3",
       "type": "garage",
       "centre": [
-        53,
-        -53.3
+        54.95,
+        -50.86
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": 83.07,
+      "angle": 170.75,
       "estimated": true,
       "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-37 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
@@ -491,13 +491,13 @@
       "type": "garage",
       "centre": [
         52.1,
-        -65.3
+        -64.8
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": 83.07,
+      "angle": 84.07,
       "estimated": true,
       "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-38 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
@@ -505,38 +505,23 @@
       "id": "ga6",
       "type": "garage",
       "centre": [
-        56.8,
-        -58.8
+        55.48,
+        -65.15
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": 85.07,
+      "angle": 84.07,
       "estimated": true,
       "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-39 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "ga7",
-      "type": "garage",
-      "centre": [
-        58.7,
-        -53.5
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 175.07,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-40 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "ga5",
       "type": "garage",
       "centre": [
-        75.1,
-        -55.6
+        70.2,
+        -55.4
       ],
       "size": [
         5.2,

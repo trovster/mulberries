@@ -18,14 +18,17 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
 3. **Fronts.** The front faces the nearest carriageway or footway; wide house types are penalised for fronting their short
    edge. Door side, openings, porch, chimneys, front gables and dormers come from the type table, mirrored for the
    right-hand member of a pair. `FIRST_FLOOR` in `plots.ts` overrides the first-floor window count per house (front and rear) where a house differs from its type: plot-14 and plot-15, a wider pair than the type's other houses, have two first-floor windows on each front wall plus the one in the shared front gable, and two on the rear.
-4. **Garages.** 31 garage buildings, all `add_buildings` entries in `tools/map/corrections.json` (the 23 estimated ones from the
-   aerial moved to sit with their houses, plus the new Maple Walk, Mulberry Lane and angled-house garages; all estimated). `GARAGES` in `plots.ts` says which plot each serves (a shared garage lists two; gm8, gm9, gp2 and gp4 each serve one plot). `node tools/map/garages.mjs`
+4. **Garages.** 30 garage buildings, all `add_buildings` entries in `tools/map/corrections.json` (the 23 estimated ones from the
+   aerial moved to sit with their houses, plus the new Maple Walk, Mulberry Lane and angled-house garages; all estimated). `GARAGES` in `plots.ts` says which plot each serves (a shared garage lists two; gm8, gm9, gp2 and gp4 each serve one plot; plot-40 has none and parks on its drive). `node tools/map/garages.mjs`
    places each of them in ENU metres, then `npm run map`. The rule: walls parallel to the owner's walls, the garage front
    level with or behind the middle of the house (the rear half), beside the house when there is room and behind it
    otherwise, a drive and a clear car space at the door, no overlap with footways, roads or other garages. Positions are
-   estimated, not surveyed. `TURNS` in `plots.ts` re-fronts two houses (plot-04 and plot-69) to match their neighbours.
+   estimated, not surveyed. `TURNS` in `plots.ts` re-fronts four houses (plot-04, plot-69, and the pair plot-41/plot-42, which fronts east like plot-43/plot-44 below it, so its rear gardens lie on the west and no fence stands in front of it) to match their neighbours.
    `FIXED` in `garages.mjs` pins the few placed by hand (plot-04's gp1 in the open space beside the Mulberry Lane lamp, with
-   its door along the house towards the lane; gp3 and gm6 as before; gm9 at its old spot, now plot-15's alone, its fence on its far side mirroring plot-14's gm8; gp4 behind plot-08's rear garden, door to the Aspen Lane west arm, because gm8's exact mirror leaves a gap of only 3.5 m beside plot-15 and the south side of plot-08 is road and footway), so re-running the script moves nothing else.
+   its door along the house towards the lane; gp3 and gm6 as before; gm9 at its old spot, now plot-15's alone, its fence on its far side mirroring plot-14's gm8; gp4 behind plot-08's rear garden, door to the Aspen Lane west arm, because gm8's exact mirror leaves a gap of only 3.5 m beside plot-15 and the south side of plot-08 is road and footway), so re-running the script moves nothing else. Two pairs of garages on the Apple Tree Lane block are *joined double garages*, pinned in `FIXED` with an
+   `ang` (the mean of the two owners' house angles, so the pair is exactly parallel): ga2 + ga3 (plot-35's and plot-37's) stand side by side with their doors east
+   into the block, ga4 + ga6 (plot-38's and plot-39's) with their doors south, each pair 3.4 m apart along its width so they share one wall.
+   `GARAGE_DOORS` in `plots.ts` keeps both doors of a pair on one side (derive.ts otherwise takes the end with the shorter drive, which for ga2 and ga3 would differ).
 5. **Drives.** An A* route over a 0.5 m clearance grid joins the car's parking place (garage forecourt, side strip or
    front hardstanding) to the carriageway edge. Each drive has one or two parking spots, an `entry` on the road
    edge, and a block-paved ribbon that is added to `SCENE.paths` when `houses.js` loads.
@@ -49,9 +52,14 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
      becomes fence, once, except: in front of the house's front wall, i.e. when every plot involved is still ahead of its rear
      building line less the front margin (front gardens stay open-plan; `HOUSE_LINE_FENCES` lets plot-03's run on to the road from
      its garage); on a street boundary (plot against street or footway) up to the house's rear building line, so a side garden facing a
-     street is open-plan and its street fence starts at the house's rear corner (plot-04, plot-41, plot-42 and the like); within 0.25 m of a drive; on a wall; and
+     street is open-plan and its street fence starts at the house's rear corner (plot-04, plot-41, plot-42 and the like); within 0.2 m of a drive (`NEAR_DRIVE`: the relabelled boundary is only about 0.15 m off a drive's edge at a right-angle bend, and 0.3 m left gaps along the lane of the Apple Tree Lane block); on a wall; and
      beside a side garage (one within 1.5 m of the front wall line: the fence starts at the garage's rear wall, as with the plot-14/plot-15
-     pair's gm8 and gm9 and plot-07's gp2) or in front of it. A rear-garden garage like gp4 gets a fence all round its plot.
+     pair's gm8 and gm9 and plot-07's gp2) or in front of it. A rear-garden garage like gp4 gets a fence all round its plot (`REAR_GARAGES` lists ga1, which starts 1.1 m behind its house's rear wall
+     but stands in the rear garden with its door to Mulberry Lane, so the fences meet its side walls).
+     Three per-plot entries in `gardens.ts` tune single places: `LINE_AT_GARAGE` (gm1, ga6) carries the party line of a pair on to the garage's rear wall, so
+     the garage and its drive stand on its owner's side and the fences of both gardens meet the ends of that wall (plot-21 and plot-22 at gm1; plot-39 at ga6, so
+     no pocket of plot-38's is left beside the double garage); `REAR_STOPS` (plot-59: gw1) ends a garden's rear reach at the garage's nearest corner and runs
+     the closing fence from the garden's side fence to that wall, with corners within 0.9 m of the wall snapped on to it, instead of the lawn wrapping round the garage.
      The remaining edges are chained, chains that end free and are shorter than 2.5 m (1 m if both ends are free) are dropped as
      hook stubs,
      the chains split where three or more areas meet (corners and T-junctions are shared vertices), straightened to 0.4 m with
@@ -96,7 +104,7 @@ Residents, house numbers, the home pin and the business on the aerial are not ma
   colours). `HOUSES.lightHouse` (plot-14, the western half of the pair at the south end of Maple Walk) is lit exactly when `SEASON.homeLights` is set, by day or night.
   `homeLightsOutline()` returns its screen hull (CSS px relative to the canvas) or null.
 
-Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 31 garages), plus one for the fences.
+Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 30 garages), plus one for the fences.
 
 ## Inventory
 
@@ -140,9 +148,9 @@ Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 31 ga
 | plot-37 | Ash | Apple Tree Lane | semi-left (plot-38) | ga3 | drive-37 | medium |
 | plot-38 | Ash | Apple Tree Lane | semi-right (plot-37) | ga4 | drive-38 | medium |
 | plot-39 | Ash | Apple Tree Lane | semi-left (plot-40) | ga6 | drive-39 | medium |
-| plot-40 | Ash | Apple Tree Lane | semi-right (plot-39) | ga7 | drive-40 | medium |
-| plot-41 | Walnut | Mulberry Lane | semi-left (plot-42) | none | drive-41 | medium |
-| plot-42 | Walnut | Mulberry Lane | semi-right (plot-41) | ga5 | drive-42 | medium |
+| plot-40 | Ash | Apple Tree Lane | semi-right (plot-39) | none | drive-40 | medium |
+| plot-41 | Walnut | Mulberry Lane | semi-right (plot-42) | none | drive-41 | medium |
+| plot-42 | Walnut | Mulberry Lane | semi-left (plot-41) | ga5 | drive-42 | medium |
 | plot-43 | Magnolia | Apple Tree Lane | semi-right (plot-44) | none | drive-43 | high |
 | plot-44 | Magnolia | Apple Tree Lane | semi-left (plot-43) | none | drive-44 | high |
 | plot-45 | Beech | Mulberry Lane | detached | none | drive-45 | medium |
