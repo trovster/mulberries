@@ -2,7 +2,7 @@
    drives. Pure and deterministic; no Vite imports (tests run it in Node). */
 import type { Chimney, Confidence, Driveway, Frame, FrontGable, Garage, Group, House, HouseData, HouseForm, Opening, OpeningKind, ParkingSpot, Pt, WallOpenings } from './types.ts';
 import { SPECS, type TypeSpec } from './specs.ts';
-import { GARAGES, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
+import { FIRST_FLOOR, GARAGES, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
 import { buildGardens } from './gardens.ts';
 import { Grid, add, along, angle, ccw, centroid, dot, inRings, len, nearestOnRings, distToRing, pathLength, ribbon, rot, round, roundPt, sub, unit, ringDistance } from './geometry.ts';
 
@@ -213,10 +213,11 @@ export function buildInventory(scene: SceneInput): HouseData {
       const frontGround = spread(uw, kinds, doorAt === 'side' || arch ? null : doorAt === 'centre' ? null : doorAt);
       const doorOp = frontGround.find((o) => o.k === 'door' || o.k === 'arch');
       const dm: Opening = doorOp ?? { k: 'door', s: 0, w: 1 };
-      const frontFirst = sp.first ? evenly(uw, sp.first, 1.25) : [];
+      const ff = FIRST_FLOOR[idOf(u.k)];
+      const frontFirst = ff?.front ? evenly(uw, ff.front, 1.25) : sp.first ? evenly(uw, sp.first, 1.25) : [];
       // first-floor windows sit over the ground-floor rhythm when there are three
       const rearGround = spread(uw, uw > 5.5 ? ['win', 'french', 'win'] : ['win', 'french'], null);
-      const rearFirst = sp.storeys >= 2 ? evenly(uw, uw > 5.5 ? 3 : 2, 1.25) : [];
+      const rearFirst = ff?.rear ? evenly(uw, ff.rear, 1.25, 1.2) : sp.storeys >= 2 ? evenly(uw, uw > 5.5 ? 3 : 2, 1.25) : [];
       const side = (end: boolean): WallOpenings => {
         const wins = (z: number): Opening[] => (end ? [{ k: 'win', s: round(D * z), w: 1.0 }] : []);
         const g = wins(0.55);
