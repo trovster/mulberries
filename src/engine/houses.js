@@ -27,7 +27,7 @@ for (const rings of HOUSES.gardens.lawns) SCENE.lawns.push({ kind: 'garden', r: 
    HOUSES.lightHouse exactly when SEASON.homeLights is set, by day or night. The page asks for that house's screen outline
    after each frame with homeLightsOutline(): the convex hull of its footprint projected at ground and ridge height, in CSS
    pixels relative to the canvas (null when it is off screen). */
-let HOME_LIGHTS = null;
+let HOME_LIGHTS = null, LIT_MODEL = null;   // LIT_MODEL: the model of the group holding the lights house (sky.js re-stamps just that one on a toggle)
 function homeLightsOutline() { return HOME_LIGHTS ? HOME_LIGHTS() : null; }
 
 (function houseComponents() {
@@ -485,7 +485,11 @@ function homeLightsOutline() { return HOME_LIGHTS ? HOME_LIGHTS() : null; }
   /* ---- register every group and garage as a landmark ---- */
   for (const G of HOUSES.groups) {
     const members = G.members.map(id => byId.get(id));
-    LANDMARKS.push({ name: G.id, ids: members.map(h => h.building), build: () => buildGroup(G, members) });
+    LANDMARKS.push({ name: G.id, ids: members.map(h => h.building), build: () => {
+      const m = buildGroup(G, members);
+      if (members.some(h => h.id === HOUSES.lightHouse)) LIT_MODEL = m;
+      return m;
+    } });
   }
   for (const g of HOUSES.garages) LANDMARKS.push({ name: g.id, ids: [g.id], build: () => buildGarage(g) });
   LANDMARKS.push({ name: 'fences', ids: [], build: buildFences });

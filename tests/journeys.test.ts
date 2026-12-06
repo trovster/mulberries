@@ -319,7 +319,7 @@ test('the roundabout sits where Mulberry Lane meets Butt Lane', () => {
   for (let a = 0; a < 6.28; a += 0.2) assert.ok(inAny([C[0] + (RING + 0.9) * Math.cos(a), C[1] + (RING + 0.9) * Math.sin(a)], S.roads));
 });
 
-test('pedestrians: a handful of feeds on footways and the green walk, clear of the beck and buildings', () => {
+test('pedestrians: a handful of feeds on footways and the lane north of the beck, clear of the beck and buildings', () => {
   const idx = pedRoutes(S, vehicles);
   assert.deepEqual(city.journeys!.peds.routes, idx);
   assert.ok(idx.length >= 5 && idx.length <= 12);
@@ -329,7 +329,8 @@ test('pedestrians: a handful of feeds on footways and the green walk, clear of t
   for (const i of idx) {
     const r = S.routes[i];
     assert.equal(r.kind, 'ped');
-    if (r.name.startsWith('Green walk')) green++;
+    assert.ok(!r.name.startsWith('Green walk'), 'nobody walks across the green');
+    if (r.name === 'Beck lane walk') green++;
     for (const p of resample(r.p, 1)) {
       if (Math.max(Math.abs(p[0]), Math.abs(p[1])) > BOUND - 0.6) continue;
       assert.ok(!inAny(p, S.water ?? []), `${r.name} wades through the beck at ${p}`);
@@ -338,7 +339,7 @@ test('pedestrians: a handful of feeds on footways and the green walk, clear of t
       if (inAny(p, S.roads)) assert.ok(junctions.some((j) => dist(j, p) < 22), `${r.name} is on the road at ${p.map((n) => n.toFixed(0))}`);
     }
   }
-  assert.ok(green >= 1, 'someone crosses the green');
+  assert.ok(green >= 1, 'someone walks the lane');
 });
 
 test('worker engine: thinned pedestrians, no kit cars, frames are the same for the same t (pause) and cars appear', async () => {
@@ -443,21 +444,48 @@ test('the owner car is parked on the lit house drive and a departure time makes 
   assert.equal(x.ownerCarOutline(), null, 'no outline before a frame sets the camera');
 });
 
-test('dogs: some walkers on the green walk have one, nobody else, and the choice is stable', async () => {
+test('dogs: every walker on the lane north of the beck has one, nobody else, and the choice is stable', async () => {
   const x = await engineWith('TRAFFIC:()=>TRAFFIC,hasDog,setSeason');
   x.setSeason('summer');
-  let green = 0;
-  let dogs = 0;
+  let lane = 0;
   const seen = new Set<number>();
   for (let t = 0; t < 3000; t += 10) {
     for (const a of x.TRAFFIC().to(t) as { id: number; path: { dogWalk?: boolean } }[]) {
-      assert.equal(x.hasDog(a), x.hasDog(a), 'stable');
-      if (!a.path.dogWalk) assert.ok(!x.hasDog(a), 'dogs only on the green');
+      assert.equal(x.hasDog(a), !!a.path.dogWalk, 'a dog exactly when on the lane');
       if (seen.has(a.id) || !a.path.dogWalk) continue;
       seen.add(a.id);
-      green++;
-      if (x.hasDog(a)) dogs++;
+      lane++;
     }
   }
-  assert.ok(green >= 4 && dogs >= 1 && dogs < green, `${dogs} of ${green} green walkers have a dog`);
+  assert.ok(lane >= 4, `${lane} walkers on the lane`);
+});
+
+test('parked cars have no lights at night; moving ones do', async () => {
+  const x = await engineWith('jSvg,SEASON:()=>SEASON,setSeason');
+  x.setSeason('summer');
+  x.SEASON().night = 0.85;
+  const lit = (svg: string) => svg.includes('#fff3c4') || svg.includes('#ff5a44');
+  const car = (v: number, lamps: number) => x.jSvg('sedan', '#4b4b55', 0, 0, [1, 0], v, lamps) as string;
+  assert.ok(!lit(car(5, 0)), 'parked: no headlights, tail lights or lamp dots');
+  assert.ok(lit(car(5, 2)) && lit(car(0, 2)), 'moving (or stopped at the ring): lit');
+});
+
+test('the owner car is parked facing out and drives straight out of its drive without reversing', async () => {
+  const { lightHouse } = await import('../src/scene/houses.ts');
+  const o = city.journeys!.owner!;
+  const drive = realDrives.find((d) => d.houseId === lightHouse)!;
+  const out = drive.path![drive.path!.length - 1];
+  const h = o.spot!.h;
+  // the nose points along the drive toward its road end: the next point of the path and the road end are both ahead of the car
+  const ahead = (q: Pt): number => ((q[0] - o.spot!.x) * Math.cos(h) + (q[1] - o.spot!.y) * Math.sin(h)) / dist(q, [o.spot!.x, o.spot!.y]);
+  assert.ok(ahead(drive.entry) > 0.9, 'nose toward the road end of the drive');
+  assert.ok(ahead(out) > 0.9);
+  // leg 0 is the way out: every step moves the way the car faces
+  const L = o.legs[0];
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1];
+    const dy = L.y[i] - L.y[i - 1];
+    if (Math.hypot(dx, dy) < 1e-6) continue;
+    assert.ok(dx * Math.cos(L.h[i]) + dy * Math.sin(L.h[i]) > 0, `reversing at sample ${i}`);
+  }
 });
