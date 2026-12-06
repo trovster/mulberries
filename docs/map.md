@@ -129,6 +129,9 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   green.
 - **Garages**: 23 detached garage-size gable roofs visible in the aerial but not in OSM, added as 5.2 x 3.4 m `garage`
   buildings (0 dwellings), `estimated`. Position is +/-3 m (tilted imagery); drop any that the house inventory rejects.
+  Two pairs on the Apple Tree Lane block are joined double garages (ga2 + ga3, ga4 + ga6): two singles 3.4 m apart along their
+  width, one shared wall, one shared angle (written to 0.01 m so the walls meet; `prepare.py` accepts an added building that only
+  touches another, and rejects one that overlaps it). ga7 was removed: its owner (plot-40) parks on a drive instead.
 
 Estate buildings seen but not added: porches, attached garages, rear extensions and conservatories (they belong in the
 per-house inventory), and a few tiny sheds. Dwellings missing from OSM: none found; the per-street counts below match the planning documents.
@@ -243,7 +246,6 @@ Street centrelines in the scene: Mulberry Lane (187 m), Maple Walk (59 m), Aspen
 | ga4 | Apple Tree Lane | garage | 17.68 |
 | ga5 | Apple Tree Lane | garage | 17.68 |
 | ga6 | Apple Tree Lane | garage | 17.68 |
-| ga7 | Apple Tree Lane | garage | 17.68 |
 | gs1 | Apple Tree Lane | garage | 17.68 |
 | gs2 | Apple Tree Lane | garage | 17.68 |
 | gs3 | Apple Tree Lane | garage | 17.68 |

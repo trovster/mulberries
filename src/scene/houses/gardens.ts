@@ -14,7 +14,7 @@
       or more areas meet (T-junctions and corners are shared vertices), straightened with Douglas-Peucker and cut into panels.
    Pure and deterministic; the worker engine (src/engine/houses.js) draws what this returns. */
 import type { Driveway, Frame, Garage, Gardens, Group, House, Pt } from './types.ts';
-import { add, dot, inRings, inside, ribbon, sub, unit } from './geometry.ts';
+import { add, dot, inRings, inside, nearestOnRings, ribbon, sub, unit } from './geometry.ts';
 
 export interface Ground {
   half: number;
@@ -27,6 +27,18 @@ export interface Ground {
 /** Plot of the house where the fence runs on from the garage out to the road along the house line (the angled house by the roundabout). */
 export const HOUSE_LINE_FENCES = ['plot-03'];
 
+/** Shared garages that stand on the party line of their pair: the boundary between the two gardens runs along the garage's rear wall, so the
+    garage and its drive lie on the first owner's side and the two fences meet the ends of that wall (gm1, plot-21 and plot-22). */
+export const LINE_AT_GARAGE = ['gm1', 'ga6'];
+
+/** Garages that count as standing in the rear garden although they start within SIDE_GARAGE of the house's rear wall: fences meet their side
+    walls (ga1, on the Apple Tree Lane block, door to Mulberry Lane). */
+export const REAR_GARAGES = ['ga1'];
+
+/** Plot to the garage where its garden ends: the rear reach stops at the garage's nearest corner, so the closing fence runs from the garden's
+    side fence to the garage's rear wall instead of the lawn wrapping round the garage (gw1, plot-59). */
+export const REAR_STOPS: Record<string, string> = { 'plot-59': 'gw1' };
+
 const CELL = 0.125;   // the Mask raster
 const G = 0.25;       // the plot raster
 const PANEL = 2.4;
@@ -34,6 +46,7 @@ const NEAR_RING = [0.4, 0.75].flatMap((r) => Array.from({ length: 8 }, (_, k) =>
 const STUB = 2.5;         // m: a fence piece shorter than this with a free end hanging off a junction is a stray stub and is dropped
 const POCKET = 80;        // m2: the largest pocket of open land shut in by plots (more of its edge plot than street) that is shared out
 const SIDE_GARAGE = 1.5;   // a garage whose front starts less than this behind the house's rear wall is 'beside' it
+const NEAR_DRIVE = 0.2;   // a fence keeps this far off a drive's edge (the relabelled boundary is only 0.15 m off it at a 90 degree bend, so 0.3 left gaps there)
 const FRONT_MARGIN = 1;   // fences start this far behind the front wall
 
 /** A square raster of 0.125 m cells over the plot, filled from polygons (even-odd scanlines) and optionally grown. */
@@ -184,7 +197,12 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     };
     const party = { l: u.s0 > 0.05, r: u.s1 < F.width - 0.05 };
     // a garage stands on the boundary: the plot ends just beyond it on that side
-    const pL = party.l ? u.s0 : sLo - (sLo < u.s0 - 0.5 ? 0.6 : side(sLo, -1)), pR = party.r ? u.s1 : sHi + (sHi > u.s1 + 0.5 ? 0.6 : side(sHi, 1));
+    let pL = party.l ? u.s0 : sLo - (sLo < u.s0 - 0.5 ? 0.6 : side(sLo, -1)), pR = party.r ? u.s1 : sHi + (sHi > u.s1 + 0.5 ? 0.6 : side(sHi, 1));
+    for (const g of own.filter((x) => LINE_AT_GARAGE.includes(x.id))) {   // the party line runs on to the garage's rear wall
+      const gs = ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((q) => loc(F, q)[0]);
+      if (party.r) pR = Math.max(pR, Math.max(...gs) + 0.15);
+      if (party.l) pL = Math.min(pL, Math.min(...gs) - 0.15);
+    }
     // rear reach: the most any of three rays finds (the building or footway behind, where the Voronoi cut or the footway ends the plot), or 8 m of open land
     let dB = dRear + 2.5, open = false;
     for (const s of [pL + 0.5, (pL + pR) / 2, pR - 0.5]) {
@@ -199,7 +217,7 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     plots.push({ h, F, D, pL, pR, dB, sb: front.kind === 'p' ? front.g + 0.3 : 6, open, own, gSide });
     const idx = plots.length - 1, box = (r: Pt[]): number[] => bbox(r);
     parts.push({ F, s0: u.s0, s1: u.s1, d0: 0, d1: D, plot: idx, garage: null, box: box(ringOf(F, u.s0, u.s1, 0, D)) });
-    for (const g of own) parts.push({ F: g.frame, s0: 0, s1: g.frame.width, d0: 0, d1: g.frame.depth, plot: idx, garage: g, box: box(ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth)), side: Math.min(...ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((q) => loc(F, q)[1])) < D + SIDE_GARAGE }); // a garage level with the house, not out in the rear garden
+    for (const g of own) parts.push({ F: g.frame, s0: 0, s1: g.frame.width, d0: 0, d1: g.frame.depth, plot: idx, garage: g, box: box(ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth)), side: Math.min(...ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((q) => loc(F, q)[1])) < D + SIDE_GARAGE && !REAR_GARAGES.includes(g.id) }); // a garage level with the house, not out in the rear garden
   }
 
   /* pass 2: gardens that end in open land end on one line along their row (the estate's south and east edges are continuous) */
@@ -217,6 +235,11 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     }
   }
 
+  for (const [id, gid] of Object.entries(REAR_STOPS)) {
+    const p = plots.find((x) => x.h.id === id), g = garages.find((x) => x.id === gid);
+    if (p && g) p.dB = Math.min(p.dB, Math.min(...ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((q) => loc(p.F, q)[1])));
+  }
+
   /* what grass must avoid, what a fence must keep 0.25 m clear of */
   const solidM = new Mask(ground.half), lawnCut = new Mask(ground.half), driveM = new Mask(ground.half), nearSolid = new Mask(ground.half);
   for (const p of solid) solidM.fill(p);
@@ -227,7 +250,7 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   /** Within 0.75 m of a road, footway, water or green: a side boundary this close faces the street (sampled on two rings, the raster is 0.125 m). */
   const nearStreet = (p: Pt): boolean => NEAR_RING.some(([x, y]) => solidM.atXY(p[0] + x, p[1] + y));
   const driveBoxes = driveways.map((d) => ({ d, b: bbox(d.polygon).map((v, i) => v + (i < 2 ? -0.3 : 0.3)) }));
-  const nearDrive = (p: Pt): boolean => driveBoxes.some(({ d, b }) => inBox(p, b) && (inside(p, d.polygon) || polyDist(p, d.polygon) < 0.3));
+  const nearDrive = (p: Pt): boolean => driveBoxes.some(({ d, b }) => inBox(p, b) && (inside(p, d.polygon) || polyDist(p, d.polygon) < NEAR_DRIVE));
   const polyDist = (p: Pt, r: Pt[]): number => {
     let m = Infinity;
     for (let i = 0; i < r.length; i++) {
@@ -356,6 +379,7 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   };
   const garageNear = (p: Pt, a: number, b: number): boolean => parts.some((P) => {
     if (!P.garage || !P.side || (P.plot !== a - 1 && P.plot !== b - 1) || houseLine(P.plot + 1, p)) return false;
+    if ([a, b].some((l) => l > 0 && REAR_STOPS[plots[l - 1].h.id] === P.garage!.id)) return false;   // the closing fence of a REAR_STOPS garden runs on to the garage's rear wall
     const [s, d] = loc(P.F, p);
     return s > -3 && s < P.s1 + 3 && d > -4 && d < P.d1 - 0.1;   // beside or in front of the garage: the fence starts at its rear wall
   });
@@ -396,12 +420,16 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   };
   for (const pass of [(n: number) => n !== 2, (n: number) => n === 2]) for (const [s, ns] of nb) if (pass(ns.length)) for (const q of ns) if (!used.has(key(s, q))) walk(s, q);
 
+  const stopRings = Object.values(REAR_STOPS).flatMap((id) => garages.filter((g) => g.id === id).map((g) => ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth)));
   const fences: [Pt, Pt][] = [];
   const prints = houses.map((h) => ({ r: h.footprint, b: bbox(h.footprint) }));   // the OSM outlines differ from the squared rectangles by a few cm
-  const hitsBuilding = (p: Pt): boolean => parts.some((P) => inBox(p, P.box) && rectDist(P, p) === 0) || prints.some((o) => inBox(p, o.b) && inside(p, o.r));
+  const hitsBuilding = (p: Pt): boolean => parts.some((P) => inBox(p, P.box) && rectDist(P, p) < 0.02) || prints.some((o) => inBox(p, o.b) && inside(p, o.r));
   const blocked = (p: Pt): boolean => hitsBuilding(p) || driveBoxes.some(({ d, b }) => inBox(p, b) && inside(p, d.polygon)) || streetBoxes.some((o) => inBox(p, o.b) && inRings(p, o.p));
   for (const { v, dead } of chains) {
-    let pts = straighten(v.map(vp), 0.4);
+    let pts = straighten(v.map(vp), 0.4).map((p) => {   // a corner of the fence within 0.9 m of a REAR_STOPS garage lands on its wall, so the fence meets it
+      for (const r of stopRings) { const n = nearestOnRings(p, [r]); if (n.d > 0.02 && n.d < 0.9) return n.q; }
+      return p;
+    });
     // a free end close to a wall runs on to meet it
     const meet = (e: Pt, from: Pt): Pt => {
       const u = unit(sub(e, from));

@@ -33,7 +33,12 @@ const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), 
 const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' },
   // gm9: where it already stood, now plot-15's alone (the gap beside plot-15 is only 3.5 m wide, so gm8's exact mirror does not fit);
   // gp4: plot-08's own, behind its rear garden by the corridor that gp2's drive uses (the south side of the pair is Aspen Lane's footway and road)
-  gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-55.75, -57.15], o: 'A' } };
+  gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-55.75, -57.15], o: 'A' },
+  // joined double garages on the Apple Tree Lane block (two singles side by side, 3.4 m apart along their width, one shared wall, doors on one
+  // side: GARAGE_DOORS in plots.ts). `ang` is the door axis in ENU degrees, the mean of the two owners' house angles, so the pair is exactly parallel
+  // (and written to 0.01 m so the walls meet): ga2 + ga3 face east into the block, ga4 + ga6 south.
+  ga2: { c: [55.5, -47.5], o: 'A', ang: 170.75 }, ga3: { c: [54.95, -50.86], o: 'A', ang: 170.75 },
+  ga4: { c: [52.1, -64.8], o: 'B', ang: 84.07 }, ga6: { c: [55.48, -65.15], o: 'B', ang: 84.07 } };
 
 const rings = (b) => ccw(b.ring.length > 3 && b.ring[0][0] === b.ring.at(-1)[0] && b.ring[0][1] === b.ring.at(-1)[1] ? b.ring.slice(0, -1) : b.ring);
 const dwellings = scene.buildings.filter((b) => b.dw);
@@ -96,10 +101,13 @@ for (const id of Object.keys(GARAGES).sort((a, b) => GARAGES[a][0] - GARAGES[b][
   let best = null;
   if (FIXED[id]) {
     const c = toScene(FIXED[id].c), v = [c[0] - F.origin[0], c[1] - F.origin[1]], s = v[0] * a[0] + v[1] * a[1], d = -(v[0] * f[0] + v[1] * f[1]);
-    const o = FIXED[id].o, [es, ed] = o === 'A' ? [SIZE[1], SIZE[0]] : [SIZE[0], SIZE[1]], ax = o === 'A' ? f : a;
+    const o = FIXED[id].o, [es, ed] = o === 'A' ? [SIZE[1], SIZE[0]] : [SIZE[0], SIZE[1]];
+    let ax = o === 'A' ? f : a;
+    if (FIXED[id].ang !== undefined) { const t = ((FIXED[id].ang - m.rotation) * Math.PI) / 180; ax = [Math.cos(t), Math.sin(t)]; }   // a pair's shared angle
     const r = drive(c, ax, 0);
     if (!r) { console.error('fixed garage', id, 'has no drive'); process.exit(1); }
-    best = { o, s, d, es, ed, ring: [at(s - es / 2, d - ed / 2), at(s + es / 2, d - ed / 2), at(s + es / 2, d + ed / 2), at(s - es / 2, d + ed / 2)], cost: 0, c, ax, r };
+    const pv = [-ax[1], ax[0]], corner = (i, j) => [c[0] + ax[0] * i * SIZE[0] / 2 + pv[0] * j * SIZE[1] / 2, c[1] + ax[1] * i * SIZE[0] / 2 + pv[1] * j * SIZE[1] / 2];
+    best = { o, s, d, es, ed, ring: FIXED[id].ang !== undefined ? [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)] : [at(s - es / 2, d - ed / 2), at(s + es / 2, d - ed / 2), at(s + es / 2, d + ed / 2), at(s - es / 2, d + ed / 2)], cost: 0, c, ax, r };
   }
   for (const [need, strict] of [[3.5, true], [3.5, false], [2, true], [2, false], [0, true], [0, false]]) {
   if (best) break;
@@ -145,7 +153,7 @@ for (const id of Object.keys(GARAGES).sort((a, b) => GARAGES[a][0] - GARAGES[b][
   const [ce, cn] = toEnu(best.c);
   console.log(id.padEnd(4), owner.id, best.o, best.s < 0 ? 'left ' : best.s > W ? 'right' : 'rear ', 'cost', best.cost.toFixed(2), 'drive', best.r.len.toFixed(1));
   out.push({
-    id, type: 'garage', centre: [Math.round(ce * 10) / 10, Math.round(cn * 10) / 10], size: SIZE,
+    id, type: 'garage', centre: FIXED[id]?.ang !== undefined ? [Math.round(ce * 100) / 100, Math.round(cn * 100) / 100] : [Math.round(ce * 10) / 10, Math.round(cn * 10) / 10], size: SIZE,
     angle: Math.round((((ang % 180) + 180) % 180) * 100) / 100, estimated: true,
     reason: 'Detached garage-size gable roof (aerial: ' + (id[1] === 'p' || id[1] === 'm' ? 'Maple Walk / Mulberry Lane side' : 'rear of the houses') + '), not mapped in OSM. Placed beside or behind ' + owner.id + ' with its walls parallel to the house and its front level with the house\'s rear half (tools/map/garages.mjs); position estimated.',
   });
