@@ -54,19 +54,19 @@ if (JD) {
     if (FEEDS[i].kind !== 'ped' || !JD.peds.routes.includes(i)) FEEDS.splice(i, 1);
     else {
       FEEDS[i].interval = JD.peds.interval * (PHONE ? 1.4 : 1);
-      if (/^Green walk/.test(SCENE.routes[i].name)) for (const p of FEEDS[i].paths) p.dogWalk = true;   // section 1b: dogs
+      if (/^Beck lane walk/.test(SCENE.routes[i].name)) for (const p of FEEDS[i].paths) p.dogWalk = true;   // section 1b: dogs
     }
   }
   setSeason(SEASON_ID || SEASON_Q || SEASONS[0].id);   // rebuild TRAFFIC from the thinned feeds (renderFrame's setSeason reuses FEEDS)
 }
 
-/* ---------- 1b. dogs on the green ----------
-   About half of the walkers on the green walk (the two feeds named "Green walk ...", tagged dogWalk above) have a small dog on a lead,
-   trotting beside them at the same pace. Who has one, its coat, which side it is on and how it wags are fixed by the walker's
+/* ---------- 1b. dogs on the lane north of the beck ----------
+   Every walker on that lane (the two feeds named "Beck lane walk", tagged dogWalk above) has a small dog on a lead,
+   trotting beside them at the same pace. Its coat, which side it is on and how it wags are fixed by the walker's
    serial number (the kit's simulation is deterministic), so every worker draws the same dog. The dog is drawn with the walker
    as one part: the kit's figure, plus the dog before or after it, whichever is further from the camera. */
 const DOG_COATS = [['#c9a06a', '#8a6238'], ['#2e2a2c', '#171415'], ['#e8e0cf', '#bfb59d'], ['#8a5a3c', '#5a3822']];   // golden, black, cream, brown
-const hasDog = a => !!(a.path && a.path.dogWalk) && rnd(a.id * 4.7 + .3) < .5;
+const hasDog = a => !!(a.path && a.path.dogWalk);
 const kitPedestrian = pedestrian;
 pedestrian = function (a, t) {
   const part = kitPedestrian(a, t);
@@ -215,11 +215,10 @@ if (BENCHES.length) {
 }
 
 /* ---------- 3. cars ----------
-   At night every car shows two white headlights at the front and two red tail lights at the back (the kit's light
-   faces, recoloured with colours in LIT so the dusk wash leaves them bright, plus a small bright dot on each). A moving
-   car also throws a soft beam on the road ahead and a red glow behind; those are part of the car's own drawing, so they
-   move with it. Parked cars keep the dots without a beam or halo (side lights). Front is the heading, so a reversing car
-   shows its headlights on the side it is facing. */
+   At night a moving car shows two white headlights at the front and two red tail lights at the back (the kit's light
+   faces, recoloured with colours in LIT so the dusk wash leaves them bright, plus a small bright dot on each), throws a
+   soft beam on the road ahead and a red glow behind; those are part of the car's own drawing, so they move with it.
+   Parked cars have no lights at all. Front is the heading, so a reversing car shows its headlights on the side it is facing. */
 const J_MODELS = new Map(), J_HEAD = '#fff3c4', J_TAIL = '#ff5a44';
 const J_HEAD_MAT = { l: J_HEAD, m: J_HEAD, d: J_HEAD }, J_TAIL_MAT = { l: J_TAIL, m: J_TAIL, d: J_TAIL };
 LIT.add(J_TAIL);   // J_HEAD is already in the kit's LIT set
@@ -232,7 +231,7 @@ function jBox(M, x, y, d) {
   const n = [-d[1], d[0]], hl = M.L / 2, hw = M.W / 2;
   return [[-hl, -1], [hl, -1], [hl, 1], [-hl, 1]].map(([a, b]) => [x + d[0] * a + n[0] * hw * b, y + d[1] * a + n[1] * hw * b]);
 }
-/* lamp dots on the lit faces; halo: a soft ring round each (moving cars) */
+/* lamp dots on the lit faces (moving cars only); halo: a soft ring round each */
 function jLamps(kind, M, x, y, d, halo) {
   const T = CAR_TYPES[kind], hw = M.W / 2, W = (u, v, z) => P(x + d[0] * u - d[1] * v, y + d[1] * u + d[0] * v, z);
   const dot = (at, col) => { const [X, Y] = at; return (halo ? '<circle cx="' + f(X) + '" cy="' + f(Y) + '" r="' + f(.34 * CAM_K) + '" fill="' + col + '" opacity=".3"/>' : '') + '<circle cx="' + f(X) + '" cy="' + f(Y) + '" r="' + f(.1 * CAM_K) + '" fill="' + col + '"/>'; };
@@ -254,15 +253,15 @@ function jBeam(M, x, y, d, len = 7.5) {
 }
 const jGlow = (M, x, y, d) => lightPool(x - d[0] * (M.L / 2 + .5), y - d[1] * (M.L / 2 + .5), 1.5, J_TAIL, .4);   // the red glow behind
 function jSvg(kind, colour, x, y, d, v, lamps) {
-  const M = jModel(kind), night = !!SEASON.night, mats = { paint: soft(colour), tail: night ? J_TAIL_MAT : v < 1.2 ? V_BRAKE : V_TAIL };   // brake lights while slow or stopped
-  if (night) mats.head = J_HEAD_MAT;
+  const M = jModel(kind), night = !!SEASON.night, mats = { paint: soft(colour), tail: night && lamps ? J_TAIL_MAT : v < 1.2 ? V_BRAKE : V_TAIL };   // brake lights while slow or stopped
+  if (night && lamps) mats.head = J_HEAD_MAT;
   return drawVehicle(M, { c: [x, y], d, z: 0, mats, w: .5 }) + (night && lamps ? jLamps(kind, M, x, y, d, lamps > 1) : '');
 }
 /* a car that stays put: painted once per camera (stamp) */
 function jStill(key, model, colour, x, y, h) {
   const M = jModel(model), d = [Math.cos(h), Math.sin(h)], fp = jBox(M, x, y, d);
   if (offView(fp, 0, M.H)) return null;
-  return { fp, h: M.H, svg: stamp(key, () => jSvg(model, colour, x, y, d, 5, 1), fp, 0, M.H + .3) };
+  return { fp, h: M.H, svg: stamp(key, () => jSvg(model, colour, x, y, d, 5, 0), fp, 0, M.H + .3) };
 }
 /* a moving car: the car, and at night its beam and tail glow as two flat parts of their own, so they sort with the road, not with the car */
 function jMoving(model, colour, p) {

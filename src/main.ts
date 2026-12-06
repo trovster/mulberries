@@ -63,6 +63,8 @@ interface RenderRequest {
   wobble: number;
   finish: string;
   season: string;
+  /** The lights house is lit. Not part of `season`, which keys the workers' drawing cache (src/engine/sky.js). */
+  lights: boolean;
   /** Simulation time at which the owner's car was clicked (null: not yet), so every worker draws the same journey. */
   depart: number | null;
   seq: number;
@@ -695,7 +697,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (!slot && !mainRenderer) return;
     lastRequest = now - lastRequest >= 2 * interval ? now : lastRequest + interval;
     lastKey = key;
-    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night, homeLights), depart, seq: ++seq, generation };
+    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night), lights: homeLights, depart, seq: ++seq, generation };
     if (slot) {
       slot.busy = true;
       slot.worker.postMessage(m);

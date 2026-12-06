@@ -146,11 +146,11 @@ def main():
         S['roads'] = rings(roads_u.difference(Polygon(top + low[::-1]).buffer(0)))
         roads_u = unary_union([poly_of(r) for r in S['roads']])
         narrows.append((rn, delta, cy, xs))
-    for ab in C['add_buildings']:   # footprints from a centre, size and angle (degrees, ENU)
+    for ab in C['add_buildings']:   # footprints from a centre, size and angle (degrees, ENU); walls that only touch are fine (joined double garages share one)
         cx, cy = ab['centre']; L, W = ab['size']; ang = math.radians(ab['angle']); ux, uy = math.cos(ang), math.sin(ang)
         ring = Ts([(cx + ux * a - uy * b, cy + uy * a + ux * b) for a, b in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))])
         pg = Polygon(ring)
-        if not pg.is_valid or not SQ.contains(pg) or any(pg.intersects(Polygon(k['ring'])) for k in kept) or pg.intersects(roads_u):
+        if not pg.is_valid or not SQ.contains(pg) or any(pg.intersection(Polygon(k['ring'])).area > 0.05 for k in kept) or pg.intersects(roads_u):
             print('  dropped added building (overlaps / outside):', ab['id']); report.setdefault('dropped', []).append(ab['id']); continue
         c = pg.centroid; street = min(named, key=lambda n: min([l.distance(c) for l in named[n]] or [1e9]))
         ax = T((ux, uy)); ax = (ax[0] - T((0, 0))[0], ax[1] - T((0, 0))[1])

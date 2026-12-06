@@ -91,8 +91,8 @@ export const vehicles: VehicleConfig = {
   },
   peds: {
     routes: [
-      ['Green walk (estimated)', 0],
-      ['Green walk (estimated)', 1],
+      ['Beck lane walk', 0],
+      ['Beck lane walk', 1],
       ['Mulberry Lane', 0],
       ['Mulberry Lane', 3],
       ['Walnut Lane', 1],

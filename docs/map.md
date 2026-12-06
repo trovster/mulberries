@@ -60,7 +60,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 | `trees` | `[x, y, speciesIndex, heightMetres-as-string]`; `species`: `Green tree` (cluster and scattered, estimated), `Green tree (spreading)` (the lone rounded tree east of the cluster), `Hedge`, `Beck tree`, `Woodland`/`Park tree` (prep's illustrative fill outside the estate) |
 | `hedges` | polylines of the eastern, western and Aspen Lane north hedges (`p`, `height`, `width`, and `border: true` on the last: a garden boundary) for a continuous hedge mesh (nothing draws it yet); the same lines are also seeded with `Hedge` trees (the western one has one gap, plot-01's drive) |
 | `streets` | named centrelines: Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane, Butt Lane (`{name, p}`) |
-| `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the estimated `Green walk (estimated)` across the green. Driveway journeys are for the later agents. |
+| `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the `Beck lane walk`, the stretch of the mapped lane north of Little Beck (nobody walks across the green). Driveway journeys are for the later agents. |
 | `furniture` | 26 street lamps `{k:'lamp', x, y}` (25 illustrative, see Street lamps, plus one hand-placed; any lamp stops the kit adding its own) and one large bench `{k:'bench-large', x, y, a}` in the roundabout green (`a` = the direction it faces, scene degrees; the kit's own `bench` is a fixed 1.6 m slab facing south, so `src/engine/journeys.js` section 2c draws this one, about 1.8 times the size, with its own depth sorting and shadow). Hand-placed items carry a `reason` in corrections.json and survive a re-run of `lamps.py` |
 | `centerlines` | prep's lane line (Butt Lane only; Aspen Lane has none); `markings`, `pois`, `boats`, `sand`, `rails`: empty |
 | `corrections` | provenance list of every correction applied, with `estimated` flags |
@@ -101,7 +101,15 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   ENU quad from `scene.paths` (a new correction kind in `prepare.py`); plot-02's own footway in front of its door and Maple Walk's footway
   stay. The hedge is a low (about 2 m), bushy `Hedge` row on the old footway, a garden boundary (`border: true`): the gardens end at it, no
   fence runs beside it and no drive crosses it. It is estimated. The pedestrian routes along that side are not used by any walker. The
-  whole north side would read as one hedge if it ran on past plot-02 to the arm too, but only the marked stretch is done.
+  whole north side would read as one hedge if it ran on past plot-02 to the arm too, but only the marked stretch is done. The
+  hedge stops west of plot-08's garage (gp2) and follows the narrowed kerb (next item).
+- **Aspen Lane narrowed on its north side** (`road_narrowings`, `aspen-north-narrow`, applied in `prepare.py` right after the roads
+  are merged, before the garages are checked against them): only 1.9 to 2.6 m of land lay between plot-08's south wall and the carriageway
+  (7 m wide: prep's residential default, not a survey), too little for its garage. The carriageway's north edge is cut back south by up to
+  1.99 m (stations `[east, north, metres]`, smoothstep between them: flat from about x -48 to -38 beside plot-08, back to the old edge about
+  15 m to the west and at the Maple Walk bend), leaving 5.0 m at the narrowest. The south kerb and footway do not move. The street
+  centreline moves half as far, so the traffic lanes stay inside the kerbs and no lamp lies on the carriageway (`prepare.py` asserts it).
+  The correction is recorded in `scene.corrections` (`road_narrowing`), estimated, a layout choice.
 - **Aspen Lane's north arm moved east** (`osm_node_shifts`, owner's brief): in OSM the arm's carriageway touches the back
   of Butt Lane's footway, so the western hedge could not run past it (the hedge had a hole where the road was). The four
   nodes of the Aspen Lane way from the dead end to the start of the straight are moved 3.5 m east in the scene frame
@@ -135,6 +143,10 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   green.
 - **Garages**: 30 garage-size gable roofs, 23 of them visible in the aerial but not in OSM, added as 5.2 x 3.4 m `garage`
   buildings (0 dwellings), `estimated`. Position is +/-3 m (tilted imagery); drop any that the house inventory rejects.
+  Two pairs on the Apple Tree Lane block are joined double garages (ga2 + ga3, ga4 + ga6): two singles 3.4 m apart along their
+  width, one shared wall, one shared angle (written to 0.01 m so the walls meet; `prepare.py` accepts an added building that only
+  touches another, and rejects one that overlaps it). gp2 stands beside plot-08's south wall on the land the narrowing frees, and each of
+  gm7 (plot-07), gp2 (plot-08), gp4 (plot-02, on its west parking pad), gm8 (plot-14) and gm9 (plot-15) serves one plot. ga7 was removed: its owner (plot-40) parks on a drive instead.
 
 Estate buildings seen but not added: porches, attached garages, rear extensions and conservatories (they belong in the
 per-house inventory), and a few tiny sheds. Dwellings missing from OSM: none found; the per-street counts below match the planning documents.
@@ -249,7 +261,6 @@ Street centrelines in the scene: Mulberry Lane (187 m), Maple Walk (59 m), Aspen
 | ga4 | Apple Tree Lane | garage | 17.68 |
 | ga5 | Apple Tree Lane | garage | 17.68 |
 | ga6 | Apple Tree Lane | garage | 17.68 |
-| ga7 | Apple Tree Lane | garage | 17.68 |
 | gs1 | Apple Tree Lane | garage | 17.68 |
 | gs2 | Apple Tree Lane | garage | 17.68 |
 | gs3 | Apple Tree Lane | garage | 17.68 |

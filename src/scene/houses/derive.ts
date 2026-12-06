@@ -2,7 +2,7 @@
    drives. Pure and deterministic; no Vite imports (tests run it in Node). */
 import type { Chimney, Confidence, Driveway, Frame, FrontGable, Garage, Group, House, HouseData, HouseForm, Opening, OpeningKind, ParkingSpot, Pt, WallOpenings } from './types.ts';
 import { SPECS, type TypeSpec } from './specs.ts';
-import { DRIVE_KEEP_OFF, FIRST_FLOOR, GARAGES, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
+import { DRIVE_KEEP_OFF, FIRST_FLOOR, GARAGES, GARAGE_DOORS, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
 import { buildGardens } from './gardens.ts';
 import { Grid, add, along, angle, ccw, centroid, dot, inRings, len, nearestOnRings, distToRing, pathLength, ribbon, rot, round, roundPt, sub, unit, ringDistance } from './geometry.ts';
 
@@ -283,18 +283,19 @@ export function buildInventory(scene: SceneInput): HouseData {
       }
     }
     if (!route) return null;
+    let straight = false;
     if (route.length >= 2) {   // a short last leg that bends hard (the first road cell was a diagonal step away): run on straight to the road instead, so a car does not turn tighter than it can
       const [p, a, b] = route.length >= 3 ? route.slice(-3) : [nose, ...route], d0 = unit(sub(a, p));
       if (len(sub(b, a)) < 1.2 && dot(d0, unit(sub(b, a))) < 0.9) {
         for (let t = 0.1; t <= 3; t += 0.1) {
           const q = add(a, d0, t), k = grid.at(q[0], q[1]);
           if (k < 0 || grid.dist[k] < 0.3) break;
-          if (grid.road[k]) { route = [...route.slice(0, -1), q]; break; }
+          if (grid.road[k]) { route = [...route.slice(0, -1), q]; straight = true; break; }
         }
       }
     }
-    const entry = roundPt(nearestOnRings(route[route.length - 1], roadRings).q);
-    const path: Pt[] = [nose, tail, ...route.slice(1), entry].map((p) => roundPt(p));
+    const entry = straight ? roundPt(route[route.length - 1]) : roundPt(nearestOnRings(route[route.length - 1], roadRings).q);
+    const path: Pt[] = [nose, tail, ...route.slice(1), ...(straight ? [] : [entry])].map((p) => roundPt(p));
     const spots: ParkingSpot[] = [{ x: round(spotC[0]), y: round(spotC[1]), heading: angle(heading) }];
     if (extra.big && pathLength(path) > 11) {
       // a second car stands in line behind the first: the first place along the drive a car-length clear of it (and of every other drive's spots)
@@ -337,6 +338,7 @@ export function buildInventory(scene: SceneInput): HouseData {
       grid.transform();
     }
     for (const n of [ax, [-ax[0], -ax[1]] as Pt]) {
+      if (GARAGE_DOORS[g.id] && dot(n, GARAGE_DOORS[g.id]) < 0) continue;   // a joined double garage keeps its doors on one side
       const heading: Pt = [-n[0], -n[1]];
       const spotC = add(g.obb.c, n, L / 2 + 2.45);
       if (!carClear(spotC, n)) continue;   // the car at the door must not stand on a wall or another garage
