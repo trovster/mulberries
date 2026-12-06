@@ -9,7 +9,7 @@ Ordinary builds only read the committed src/scene/scene.json; this is never run 
 """
 import argparse, json, math, os, random, subprocess, sys
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 V = os.path.join(ROOT, 'vendor/pocket-city/scripts')
@@ -59,6 +59,15 @@ def main():
             if seg >= left:
                 f = left / seg; hit[0]['geometry'] = [{'lat': a['lat'] + (b['lat'] - a['lat']) * f, 'lon': a['lon'] + (b['lon'] - a['lon']) * f}] + g[i + 1:]; break
             left -= seg
+    for o in C.get('osm_node_shifts', []):   # nodes of one way moved by (dx, dy) scene metres (+x east-ish, +y north-ish; scene = ENU turned by -rotation)
+        hit = [e for e in data['elements'] if e['type'] == 'way' and e['id'] == int(o['ref'].split('/')[1])]
+        assert hit, f"osm shift target missing: {o['ref']}"
+        a = math.radians(C['plot']['rotate']); dE = o['dx'] * math.cos(a) - o['dy'] * math.sin(a); dN = o['dx'] * math.sin(a) + o['dy'] * math.cos(a)   # ENU = R(rotate) scene
+        n = 0
+        for node, g in zip(hit[0]['nodes'], hit[0]['geometry']):
+            if node in o['nodes']:
+                g['lat'] += dN / 110574; g['lon'] += dE / (111320 * math.cos(math.radians(g['lat']))); n += 1
+        assert n == len(o['nodes']), f"osm shift: nodes missing in {o['ref']}"
     patched = f'{D}/osm-patched.json'; json.dump(data, open(patched, 'w'))
     raw = f'{D}/scene.raw.json'
     run('prep.py', '--osm', patched, '--plot', plot_json, '--drive', C['prep']['drive'], '--out', raw)
@@ -194,7 +203,9 @@ def main():
             o = rng.uniform(-jit, jit); yield q.x - ty / mm * o, q.y + tx / mm * o
             d += spacing * rng.uniform(.8, 1.2)
     for h in C['hedges']:
-        rng = random.Random(3); n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], .6, rng))
+        rng = random.Random(3); gaps = [(T(g[:2]), g[2]) for g in h.get('gaps', [])]   # [east, north, radius]: a drive mouth the hedge must not close
+        n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], h.get('jitter', .6), rng)
+                if not any(math.hypot(x - c[0], y - c[1]) < r for c, r in gaps))
         S['corrections'].append({'kind': 'hedge', 'id': h['id'], 'trees': n, 'estimated': h['estimated']})
     S['hedges'] = [{'id': h['id'], 'name': h['name'], 'height': h['height'], 'width': 1.6, 'p': [[r2(x), r2(y)] for x, y in Ts(h['p'])]} for h in C['hedges']]
     for b in C['beck_trees']:
@@ -214,7 +225,7 @@ def main():
         x, y = T((f['x'], f['y']))
         if not SQ.contains(Point(x, y)): continue   # outside the plot (it can be moved)
         assert not bld_u.contains(Point(x, y)) and (f['k'] != 'lamp' or paths_u.contains(Point(x, y))), f'furniture off the footway or inside a building: {f}'
-        S['furniture'].append({'k': f['k'], 'x': r2(x), 'y': r2(y)})
+        S['furniture'].append({'k': f['k'], 'x': r2(x), 'y': r2(y), **({'a': r2(f['face'] - C['plot']['rotate'])} if 'face' in f else {})})   # a: facing, scene degrees
     if S['furniture']: S['corrections'].append({'kind': 'furniture', 'count': len(S['furniture']), 'estimated': True})
 
     # 8. named street centrelines (Butt Lane and the estate streets) for later routing/modelling
@@ -224,11 +235,22 @@ def main():
         for g in (merged.geoms if hasattr(merged, 'geoms') else [merged]):
             if g.geom_type == 'LineString' and g.length > 3:
                 S['streets'].append({'name': n, 'p': [[r2(x), r2(y)] for x, y in g.coords]})
-    # block-paved carriageways: every road except Mulberry Lane and Butt Lane (journeys.js draws the herringbone over these rings).
-    # Cut with the same buffers prep used (7 m residential, 9.5 m tertiary), so each side road is paved from Mulberry Lane's kerb line.
-    tarmac = unary_union([LineString(g.coords).buffer(w / 2, cap_style=2, join_style=1) for n, w in (('Mulberry Lane', 7), ('Butt Lane', 9.5)) for g in named[n]])
+    # block-paved carriageways: Maple Walk, Walnut Lane and Apple Tree Lane (journeys.js draws the herringbone over these rings).
+    # Everything else is tarmac: Mulberry Lane, Butt Lane and Aspen Lane. Cut with the same buffers prep used (7 m residential,
+    # 9.5 m tertiary), so each side road is paved from Mulberry Lane's kerb line. Aspen Lane's tarmac starts TURN m before the
+    # Maple Walk bend node (the road_joins disc, radius 3.5 m, stays paved round the corner), with a flat cut across the road.
+    TURN = 3.5
+    aspen = [substring(g, 0, g.length - TURN) for g in named['Aspen Lane']]
+    tarmac = unary_union([LineString(g.coords).buffer(w / 2, cap_style=2, join_style=1) for n, w in (('Mulberry Lane', 7), ('Butt Lane', 9.5)) for g in named[n]] +
+                         [g.buffer(3.5, cap_style=2, join_style=1) for g in aspen])
     S['pave'] = rings(unary_union([poly_of(r) for r in S['roads']]).difference(tarmac.buffer(.01)).buffer(.01).intersection(SQ))
     S['pave'] = [r for r in S['pave'] if Polygon(r[0]).area > 4]   # slivers at the roundabout corners
+    # Aspen Lane's dashed white centre line (drawn like Butt Lane's): along the straight, from just past the corner (the kit
+    # starts its first dash 3 m in) to the south-west bend's first node, which is also where the straight ends
+    for g in named['Aspen Lane']:
+        pts = list(g.coords); bend = len(pts) - 1   # the line runs from the dead end to the Maple Walk bend node
+        straight = [list(g.interpolate(g.length - TURN).coords[0])] + pts[bend - 1:2:-1]   # corner end first; pts[3] is the straight's west end
+        S['centerlines'].append({'name': 'Aspen Lane', 'p': [[r2(x), r2(y)] for x, y in straight]})
     S['meta']['origin'] = C['origin']
     S['meta']['enu'] = 'corrections use [east,north] m from meta.origin; scene = rotate(-meta.rotation) of ENU relative to plot centre'
     S['meta']['corrections'] = 'tools/map/corrections.json'
