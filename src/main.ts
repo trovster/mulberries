@@ -40,6 +40,9 @@ interface Frame {
   home?: [number, number][] | null;
   /** The outline of the owner's car while it is parked and in view, in canvas CSS pixels: a click sends it off on a journey. */
   car?: [number, number][] | null;
+  /** Distance toward the viewer of the home's and the car's centres: where both outlines are under a click, the nearer wins. */
+  homeDepth?: number | null;
+  carDepth?: number | null;
   seq: number;
   generation?: number;
   error?: string;
@@ -460,7 +463,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     return !!poly && inside(poly, e.clientX - r.left, e.clientY - r.top);
   };
   const overHome = (e: PointerEvent) => overPoly(homePoly, e);
-  const overCar = (e: PointerEvent) => overPoly(carPoly, e);
+  // the car hidden behind the house is not a target there: where both outlines are under the pointer, the nearer one wins
+  const overCar = (e: PointerEvent) => overPoly(carPoly, e) && !(overPoly(homePoly, e) && homeDepth > carDepth);
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (e.button !== 0 && e.button !== 2) return;
@@ -500,7 +504,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     resetTouch();
   };
   canvas.onpointerup = (e) => {
-    // A press and release within 4 px, no modifier, no pan or pinch: a click. On the owner's car it drives away (the car is in front of the house, so it wins); inside the home's outline it toggles that home's lights.
+    // A press and release within 4 px, no modifier, no pan or pinch: a click. On the owner's car it drives away; inside the home's outline it toggles that home's lights (where they overlap, the nearer one wins).
     if (down && touches.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 4) {
       if (overCar(e)) driveHomeCar();
       else if (overHome(e)) setHomeLights(!homeLights);
@@ -555,6 +559,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let lastTime = 0;
   let homePoly: [number, number][] | null = null; // the displayed frame's clickable home
   let carPoly: [number, number][] | null = null; // and the owner's parked car
+  let homeDepth = -Infinity, carDepth = -Infinity;
   let mainRenderer: Renderer | null = null;
   let attemptedFallback = false;
   const screenCtx = canvas.getContext('2d', { alpha: true })!;
@@ -566,6 +571,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     shown = frame.seq;
     homePoly = frame.home ?? null;
     carPoly = frame.car ?? null;
+    homeDepth = frame.homeDepth ?? -Infinity;
+    carDepth = frame.carDepth ?? -Infinity;
     const img = frame.bitmap;
     if (extraWorker) setTimeout(() => extraWorker && extraWorker(), 1500);
     if (canvas.width !== img.width || canvas.height !== img.height) {
