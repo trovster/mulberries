@@ -124,6 +124,28 @@ def main():
         report['kept'].append({'id': b['id'], 'osm': base, 'tags': {k: v for k, v in t.items() if k in ('building', 'house', 'addr:housenumber', 'addr:street')},
                                'street': street, 'area': r2(Polygon(b['ring']).area), 'dw': 1})
     roads_u = unary_union([poly_of(r) for r in S['roads']])
+    # road narrowings: the carriageway's north edge pulled south by delta(x) m (smoothstep between the stations [east, north, delta]), before
+    # anything is placed against the roads (the garage that needs the room is checked against the narrowed kerb)
+    narrows = []
+    for rn in C.get('road_narrowings', []):
+        pts = next(list(g.coords) for g in named[rn['street']] if g.coords[0][0] < g.coords[-1][0])
+        st_ = [(x, d) for (x, y), d in zip(Ts([(e, n) for e, n, _ in rn['stations']]), [d for _, _, d in rn['stations']])]
+        def delta(x, st_=st_):
+            for (xa, da), (xb, db) in zip(st_, st_[1:]):
+                if xa <= x <= xb: t = (x - xa) / (xb - xa); return da + (db - da) * t * t * (3 - 2 * t)
+            return 0.0
+        def cy(x, pts=pts):
+            for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+                if xa <= x <= xb: return ya + (yb - ya) * (x - xa) / (xb - xa)
+        xs = [st_[0][0] + 0.5 * k for k in range(int((st_[-1][0] - st_[0][0]) / 0.5) + 1)] + [st_[-1][0]]
+        top, low = [], []
+        for x in xs:
+            c = cy(x); hit = LineString([(x, c), (x, c + 8)]).intersection(roads_u)
+            hit = min(hit.geoms if hasattr(hit, 'geoms') else [hit], key=lambda g: g.distance(Point(x, c)))
+            yt = max(p[1] for p in hit.coords); top.append((x, yt + 0.5)); low.append((x, yt - delta(x)))
+        S['roads'] = rings(roads_u.difference(Polygon(top + low[::-1]).buffer(0)))
+        roads_u = unary_union([poly_of(r) for r in S['roads']])
+        narrows.append((rn, delta, cy, xs))
     for ab in C['add_buildings']:   # footprints from a centre, size and angle (degrees, ENU)
         cx, cy = ab['centre']; L, W = ab['size']; ang = math.radians(ab['angle']); ux, uy = math.cos(ang), math.sin(ang)
         ring = Ts([(cx + ux * a - uy * b, cy + uy * a + ux * b) for a, b in ((-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2))])
@@ -237,6 +259,18 @@ def main():
         for g in (merged.geoms if hasattr(merged, 'geoms') else [merged]):
             if g.geom_type == 'LineString' and g.length > 3:
                 S['streets'].append({'name': n, 'p': [[r2(x), r2(y)] for x, y in g.coords]})
+    # the street centrelines follow their narrowed roads, by half the narrowing (capped at 0.95 m: the south kerb stays put, so the lanes
+    # need the rest of the width) and smoothed over +-3 m, so cars (which turn no tighter than 3 m) can follow it
+    for rn, delta, cy, xs in narrows:
+        st = next(s for s in S['streets'] if s['name'] == rn['street'] and s['p'][0][0] < s['p'][-1][0])
+        px = [xs[0] - 0.5 * (6 - k) for k in range(6)] + xs + [xs[-1] + 0.5 * (k + 1) for k in range(6)]
+        raw = [0.0] * 6 + [min(0.95, delta(x) / 2) for x in xs] + [0.0] * 6
+        sm = [sum(raw[max(0, i - 6):i + 7]) / 13 for i in range(len(raw))]
+        mid = [[r2(x), r2(cy(x) - v)] for x, v in list(zip(px, sm))[::2] if x <= xs[-1]]   # none past the end: the paved bend starts 3.5 m before its node   # sampled before the old points go
+        st['p'] = [p for p in st['p'] if not px[0] <= p[0] <= px[-1]]
+        k = next(i for i, p in enumerate(st['p']) if p[0] > px[-1])
+        st['p'][k:k] = mid
+        S['corrections'].append({'kind': 'road_narrowing', 'id': rn['id'], 'estimated': rn['estimated']})
     # block-paved carriageways: Maple Walk, Walnut Lane and Apple Tree Lane (journeys.js draws the herringbone over these rings).
     # Everything else is tarmac: Mulberry Lane, Butt Lane and Aspen Lane. Cut with the same buffers prep used (7 m residential,
     # 9.5 m tertiary), so each side road is paved from Mulberry Lane's kerb line. Aspen Lane's tarmac starts TURN m before the

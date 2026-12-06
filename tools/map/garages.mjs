@@ -31,12 +31,14 @@ const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), 
     front axis, 'B' along the house. Walls stay parallel to the house; the drive is found as usual.
     gp1: the empty space beside the Mulberry Lane lamp, west of plot-04, its position in the first release, door to Mulberry Lane. */
 const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' },
-  // gm7: where it already stood, beside plot-07's north side, set back from the front; now plot-07's and plot-08's (plot-08's south side is only
-  //   2.0-2.6 m of land between its wall and Aspen Lane's carriageway, too narrow for a 3.4 m garage even without the footway, so the pair shares gm7);
+  // gm7: where it already stood, beside plot-07's north side and set back from the front (plot-07's alone);
+  // gp2: beside plot-08's south wall, 0.15 m off it and 4.4 m behind the front wall, as gm7 is, door to the front. The land there is
+  //   narrow: tools/map/corrections.json `road_narrowings` pulls Aspen Lane's north kerb up to 2 m south for it (0.25 m of kerb clearance is left,
+  //   so its car space is checked with the 0.05 m margin derive.ts uses, not this script's 0.35 m);
   // gm8: gm9's offset mirrored across the plot-14/plot-15 party wall (behind the pair's rear corner, door to the front, drive down the pair's side);
   // gm9: where it already stood, plot-15's alone;
   // gp4: on plot-02's west parking pad, door to Aspen Lane like the pad (plot-02's own garage)
-  gm7: { c: [-43.9, -46.4], o: 'A' }, gm8: { c: [-36.5, -92.5], o: 'A' }, gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-75.5, -48.5], o: 'A' } };
+  gm7: { c: [-43.9, -46.4], o: 'A' }, gp2: { c: [-43.68, -62.39], o: 'A', pad: 0.05 }, gm8: { c: [-36.5, -92.5], o: 'A' }, gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-75.5, -48.5], o: 'A' } };
 
 const rings = (b) => ccw(b.ring.length > 3 && b.ring[0][0] === b.ring.at(-1)[0] && b.ring[0][1] === b.ring.at(-1)[1] ? b.ring.slice(0, -1) : b.ring);
 const dwellings = scene.buildings.filter((b) => b.dw);
@@ -58,7 +60,7 @@ const carRing = (spot, n, pad) => {
 
 /** The drive derive.ts would make from a garage door: the shorter route of the two ends. Returns its length and the car's rectangle at
     the door, or null when there is no route or the car would stand on a wall (the spot must be clear of every building by 0.35 m). */
-function drive(c, ax, need) {
+function drive(c, ax, need, pad = 0.35) {
   let best = null;
   for (const n of [ax, [-ax[0], -ax[1]]]) {
     const spot = [c[0] + n[0] * (SIZE[0] / 2 + 2.45), c[1] + n[1] * (SIZE[0] / 2 + 2.45)];
@@ -76,7 +78,7 @@ function drive(c, ax, need) {
       straight += l;
     }
     if (straight < need && pathLength(route) > straight + 0.3) continue;
-    if (!best || pathLength(route) < best.len) best = { len: pathLength(route), car: carRing(spot, n, 0.35) };
+    if (!best || pathLength(route) < best.len) best = { len: pathLength(route), car: carRing(spot, n, pad) };
   }
   if (!best) return null;
   const [a, , c3] = best.car;
@@ -100,7 +102,7 @@ for (const id of Object.keys(GARAGES).sort((a, b) => GARAGES[a][0] - GARAGES[b][
   if (FIXED[id]) {
     const c = toScene(FIXED[id].c), v = [c[0] - F.origin[0], c[1] - F.origin[1]], s = v[0] * a[0] + v[1] * a[1], d = -(v[0] * f[0] + v[1] * f[1]);
     const o = FIXED[id].o, [es, ed] = o === 'A' ? [SIZE[1], SIZE[0]] : [SIZE[0], SIZE[1]], ax = o === 'A' ? f : a;
-    const r = drive(c, ax, 0);
+    const r = drive(c, ax, 0, FIXED[id].pad);
     if (!r) { console.error('fixed garage', id, 'has no drive'); process.exit(1); }
     best = { o, s, d, es, ed, ring: [at(s - es / 2, d - ed / 2), at(s + es / 2, d - ed / 2), at(s + es / 2, d + ed / 2), at(s - es / 2, d + ed / 2)], cost: 0, c, ax, r };
   }

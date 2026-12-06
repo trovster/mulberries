@@ -52,10 +52,15 @@ export const GARAGES: Record<string, number[]> = {
   gs1: [30], gs2: [32], gs3: [34],
   gm2: [24], gm4: [26], gm5: [27],
   // Maple Walk: every home (singles have their own, pairs share one)
-  gp1: [4], gm6: [5], gm7: [7, 8], gp4: [2], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
+  gp1: [4], gm6: [5], gm7: [7], gp2: [8], gp4: [2], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
   // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
   gp3: [3], gm11: [59, 58],
 };
+
+/** A strip [s0, s1, d0, d1] in the owner's group frame (s along the front, d back from the front wall) that a garage's drive may not cross to reach
+    the road, so the drive leaves by another street: gp2 stands in the corner of Aspen Lane and Maple Walk, and its drive must run on past the
+    kerb of Aspen Lane to Maple Walk, not turn out onto Aspen Lane (the strip is the Aspen Lane kerb zone south and east of its forecourt). */
+export const DRIVE_KEEP_OFF: Record<string, [number, number, number, number]> = { gp2: [-9, -3.7, -4.5, 5] };
 
 /** First-floor window counts that differ from the type's rhythm, per plot (owner's correction): the pair plot-14/plot-15 is wider than the
     other Ash pairs (6.8 m a unit). Each house has two first-floor windows on its front wall plus the one in the shared front gable, and two
