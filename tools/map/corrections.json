@@ -199,14 +199,14 @@
       "id": "gp1",
       "type": "garage",
       "centre": [
-        -46.3,
-        -21
+        -55.8,
+        -15
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": 172.41,
+      "angle": 82.41,
       "estimated": true,
       "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-04 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },

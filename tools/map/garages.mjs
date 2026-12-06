@@ -25,6 +25,13 @@ const kx = 111320 * Math.cos((m.lat * Math.PI) / 180), ky = 110574;
 const dE = (m.origin.lon - m.lon) * kx, dN = (m.origin.lat - m.lat) * ky;
 const toEnu = ([x, y]) => [x * Math.cos(-th) - y * Math.sin(-th) - dE, x * Math.sin(-th) + y * Math.cos(-th) - dN];
 
+const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), (e + dE) * Math.sin(th) + (n + dN) * Math.cos(th)];
+
+/** Garages put by hand (so re-running the script does not move them): ENU centre, and which way the door faces: 'A' along the house
+    front axis, 'B' along the house. Walls stay parallel to the house; the drive is found as usual.
+    gp1: the empty space beside the Mulberry Lane lamp, west of plot-04, its position in the first release, door to Mulberry Lane. */
+const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' } };
+
 const rings = (b) => ccw(b.ring.length > 3 && b.ring[0][0] === b.ring.at(-1)[0] && b.ring[0][1] === b.ring.at(-1)[1] ? b.ring.slice(0, -1) : b.ring);
 const dwellings = scene.buildings.filter((b) => b.dw);
 const grid = new Grid(m.half);
@@ -84,6 +91,13 @@ for (const id of Object.keys(GARAGES).sort((a, b) => GARAGES[a][0] - GARAGES[b][
   const at = (s, d) => [F.origin[0] + a[0] * s - f[0] * d, F.origin[1] + a[1] * s - f[1] * d];
   const own = G.members.map((x) => houseRing.get(houses.find((h) => h.id === x).id));
   let best = null;
+  if (FIXED[id]) {
+    const c = toScene(FIXED[id].c), v = [c[0] - F.origin[0], c[1] - F.origin[1]], s = v[0] * a[0] + v[1] * a[1], d = -(v[0] * f[0] + v[1] * f[1]);
+    const o = FIXED[id].o, [es, ed] = o === 'A' ? [SIZE[1], SIZE[0]] : [SIZE[0], SIZE[1]], ax = o === 'A' ? f : a;
+    const r = drive(c, ax, 0);
+    if (!r) { console.error('fixed garage', id, 'has no drive'); process.exit(1); }
+    best = { o, s, d, es, ed, ring: [at(s - es / 2, d - ed / 2), at(s + es / 2, d - ed / 2), at(s + es / 2, d + ed / 2), at(s - es / 2, d + ed / 2)], cost: 0, c, ax, r };
+  }
   for (const [need, strict] of [[3.5, true], [3.5, false], [2, true], [2, false], [0, true], [0, false]]) {
   if (best) break;
   const cands = [];
