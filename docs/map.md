@@ -48,7 +48,7 @@ north arm of the roundabout is a footpath, not a road (see corrections). Cloverd
 
 Units are metres. Origin = plot centre. `x` is right, `y` is up, `z` is up; never mirrored. The scene is the
 east/north frame turned by `-meta.rotation` (+8 degrees counter-clockwise): `meta.north` = [-0.139, 0.990] and east =
-[0.990, 0.139] in scene coordinates. Corners are at +-125. `meta.origin` + `corrections.json` use ENU (east, north
+[0.990, 0.139] in scene coordinates. Corners are at +-114 (the 228 m plot). `meta.origin` + `corrections.json` use ENU (east, north
 metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 
 | Key | Contents |

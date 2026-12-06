@@ -58,5 +58,5 @@ export const GARAGES: Record<string, number[]> = {
 };
 
 /** The home whose lights the page toggles by clicking (tests/houses.test.ts checks it from the geometry): the western house of the
-    semi-detached pair at the top of Maple Walk, the one nearest Mulberry Lane. */
-export const LIGHT_HOUSE = 'plot-22';
+    semi-detached pair plot-14/plot-15 at the south end of Maple Walk, where it bends into Aspen Lane. */
+export const LIGHT_HOUSE = 'plot-14';

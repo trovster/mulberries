@@ -59,6 +59,50 @@ class Mask {
   }
 }
 
+/** Outlines of the filled cells of an sN x dN grid (cell i,j spans i..i+1, j..j+1): closed loops of lattice points, outer rings and holes alike (for even-odd fills). */
+function traceCells(c: Uint8Array, sN: number, dN: number): [number, number][][] {
+  const on = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < sN && j < dN && c[j * sN + i] === 1;
+  const next = new Map<number, number[]>(), V = (i: number, j: number): number => j * (sN + 1) + i;
+  const edge = (a: number, b: number): void => void (next.get(a)?.push(b) ?? next.set(a, [b]));
+  for (let j = 0; j < dN; j++) for (let i = 0; i < sN; i++) {
+    if (!on(i, j)) continue;
+    if (!on(i, j - 1)) edge(V(i, j), V(i + 1, j));
+    if (!on(i + 1, j)) edge(V(i + 1, j), V(i + 1, j + 1));
+    if (!on(i, j + 1)) edge(V(i + 1, j + 1), V(i, j + 1));
+    if (!on(i - 1, j)) edge(V(i, j + 1), V(i, j));
+  }
+  const loops: [number, number][][] = [];
+  for (const [start] of next) {
+    while (next.get(start)?.length) {
+      const loop: [number, number][] = [];
+      for (let v = start; ; ) {
+        loop.push([v % (sN + 1), Math.floor(v / (sN + 1))]);
+        v = next.get(v)!.pop()!;
+        if (v === start) break;
+      }
+      loops.push(loop);
+    }
+  }
+  return loops;
+}
+
+/** Douglas-Peucker on a closed ring (split at the point farthest from the first), dropping points within `eps` of the chord. */
+function simplify(ring: Pt[], eps: number): Pt[] {
+  const open = (pts: Pt[]): Pt[] => {
+    const a = pts[0], b = pts[pts.length - 1];
+    let k = 0, dmax = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+      if (d > dmax) { dmax = d; k = i; }
+    }
+    return dmax > eps ? [...open(pts.slice(0, k + 1)).slice(0, -1), ...open(pts.slice(k))] : [a, b];
+  };
+  if (ring.length < 4) return ring;
+  let f = 0;
+  for (let i = 1; i < ring.length; i++) if (Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]) > Math.hypot(ring[f][0] - ring[0][0], ring[f][1] - ring[0][1])) f = i;
+  return [...open(ring.slice(0, f + 1)).slice(0, -1), ...open([...ring.slice(f), ring[0]]).slice(0, -1)];
+}
+
 const at = (F: Frame, s: number, d: number): Pt => [F.origin[0] + F.along[0] * s - F.front[0] * d, F.origin[1] + F.along[1] * s - F.front[1] * d];
 const ringOf = (F: Frame, s0: number, s1: number, d0: number, d1: number): Pt[] => [at(F, s0, d0), at(F, s1, d0), at(F, s1, d1), at(F, s0, d1)];
 const asPolys = (l: { r: Pt[][] | Pt[] }): Pt[][] => (Array.isArray(l.r[0][0]) ? (l.r as Pt[][]) : [l.r as Pt[]]);
@@ -191,14 +235,15 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   /* pass 3: lawns and fences */
   for (const pl of plots) {
     const { h, F, D, pL, pR, dB, sb, party, own, gSide } = pl, u = h.unit;
-    /* lawn: the plot rectangle (front garden to rear boundary) in rows of 0.25 m, minus what the cut mask holds; rows with the same run stack into one rectangle */
-    const rings: Pt[][] = [];
+    /* lawn: the plot rectangle (front garden to rear boundary) in cells of 0.25 m, minus what the cut mask holds. Rows with the same run stack into one rectangle;
+       the rectangles' cells are then traced into outlines (holes included) and straightened to within 0.14 m, so a garden is a few rings, not a staircase of rectangles */
     const sN = Math.round((pR - pL) / 0.25), dN = Math.round((dB + sb) / 0.25);
+    const cells = new Uint8Array(Math.max(0, sN * dN));
     let open = new Map<string, { i0: number; i1: number; j0: number }>();
     const rect = (r: { i0: number; i1: number; j0: number }, j1: number): void => {
       const q = ringOf(F, pL + r.i0 * 0.25, pL + (r.i1 + 1) * 0.25, -sb + r.j0 * 0.25, -sb + j1 * 0.25);
       const c: Pt = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
-      if (!driveways.some((d) => inside(c, d.polygon))) rings.push(q);   // slivers that the narrower cut leaves under a drive's edge
+      if (!driveways.some((d) => inside(c, d.polygon))) for (let j = r.j0; j < j1; j++) cells.fill(1, j * sN + r.i0, j * sN + r.i1 + 1);   // slivers that the narrower cut leaves under a drive's edge are dropped
     };
     for (let j = 0; j <= dN; j++) {
       const next = new Map<string, { i0: number; i1: number; j0: number }>();
@@ -217,6 +262,7 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
       for (const [k, r] of open) if (!next.has(k)) rect(r, j);
       open = next;
     }
+    const rings = traceCells(cells, sN, dN).map((l) => simplify(l.map(([i, j]) => at(F, pL + i * 0.25, -sb + j * 0.25)), 0.14));
     if (rings.length) lawns.push(rings);
 
     /* fences: sides from just behind the front wall (or out to the road along the house line), rear along dB */

@@ -441,22 +441,32 @@ function homeLightsOutline() { return HOME_LIGHTS ? HOME_LIGHTS() : null; }
     });
   }
 
-  /* ---- close-board fences: short stamped runs (panels 1.8 m, posts 1.95 m), fine detail only when close ---- */
+  /* ---- close-board fences: stamped runs of up to 3 end-to-end panels (panels 1.8 m, posts 1.95 m); panel joints and posts only when close (stamping and sorting a part each costs more than drawing it) ---- */
   function buildFences() {
-    const BOARD = '#8e6c49', POST = '#6f5037', H = 1.8, t = 0.06;
-    return HOUSES.gardens.fences.map(([a, b]) => {
-      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), n = [dy / l, -dx / l];
+    const BOARD = '#8e6c49', POST = '#6f5037', H = 1.8, t = 0.06, runs = [];
+    for (const f of HOUSES.gardens.fences) {
+      const r = runs[runs.length - 1], g = r && r[r.length - 1];
+      if (g && r.length < 8 && Math.hypot(f[0][0] - g[1][0], f[0][1] - g[1][1]) < 1e-6 && Math.abs((g[1][0] - g[0][0]) * (f[1][1] - f[0][1]) - (g[1][1] - g[0][1]) * (f[1][0] - f[0][0])) < 0.01) r.push(f);
+      else runs.push([f]);
+    }
+    return runs.map(r => {
+      const a0 = r[0][0], b0 = r[r.length - 1][1], dx = b0[0] - a0[0], dy = b0[1] - a0[1], l = Math.hypot(dx, dy), n = [dy / l, -dx / l];
       const off = (p, k, z = 0) => [p[0] + n[0] * k, p[1] + n[1] * k, z];
-      return obj([off(a, t), off(b, t), off(b, -t), off(a, -t)].map(p => [p[0], p[1]]), H + 0.2, () => {
+      return obj([off(a0, t), off(b0, t), off(b0, -t), off(a0, -t)].map(p => [p[0], p[1]]), H + 0.2, () => {
+        const pieces = UPX < 0.3 ? r : [[a0, b0]];
         let out = '';
         for (const s of [1, -1]) {
           const nn = [n[0] * s, n[1] * s, 0];
           if (!vis(nn)) continue;
-          out += quad([off(a, t * s), off(b, t * s), off(b, t * s, H), off(a, t * s, H)], tone(nn, soft(BOARD)), UPX < 0.45 ? 0.3 : 0.15);
-          if (UPX < 0.22) for (let k = 1; k < Math.round(l / 0.3); k++) { const f = k / Math.round(l / 0.3); out += line([a[0] + dx * f + n[0] * t * s, a[1] + dy * f + n[1] * t * s, 0.08], [a[0] + dx * f + n[0] * t * s, a[1] + dy * f + n[1] * t * s, H - 0.05], tone(nn, soft(POST)), 0.03); }
+          let grain = '';
+          for (const [a, b] of pieces) {
+            out += quad([off(a, t * s), off(b, t * s), off(b, t * s, H), off(a, t * s, H)], tone(nn, soft(BOARD)), UPX < 0.45 ? 0.3 : 0.15);
+            if (UPX < 0.22) { const pl = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.round(pl / 0.3); for (let k = 1; k < c; k++) { const f = k / c, x = a[0] + (b[0] - a[0]) * f + n[0] * t * s, y = a[1] + (b[1] - a[1]) * f + n[1] * t * s; grain += pd([[x, y, 0.08], [x, y, H - 0.05]], false); } }
+          }
+          if (grain) out += '<path d="' + grain + '" fill="none" stroke="' + tone(nn, soft(POST)) + '" style="stroke-width:0.03"/>';   // every board line of the face as one path
         }
-        out += quad([off(a, t, H), off(b, t, H), off(b, -t, H), off(a, -t, H)], snow() ? snowy('#e8e4da', 0.8) : tone([0, 0, 1], soft(BOARD)), 0.15);
-        if (UPX < 0.45) out += stick([a[0], a[1], 0], [a[0], a[1], H + 0.15], 0.07, POST);
+        for (const [a, b] of pieces) out += quad([off(a, t, H), off(b, t, H), off(b, -t, H), off(a, -t, H)], snow() ? snowy('#e8e4da', 0.8) : tone([0, 0, 1], soft(BOARD)), 0.15);
+        if (UPX < 0.45) out += '<path d="' + r.map(([a]) => pd([[a[0], a[1], 0], [a[0], a[1], H + 0.15]], false)).join('') + '" fill="none" stroke="' + POST + '" style="stroke-width:' + (0.14 * CAM_K).toFixed(2) + '" stroke-linecap="round"/>';   // the posts as one path
         return out;
       });
     });

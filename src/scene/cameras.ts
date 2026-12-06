@@ -38,10 +38,10 @@ export const northYaw = (north: readonly number[]): number => (Math.atan2(-north
  *  Bird's-eye is square-on: yaw -90 (a multiple of 90 makes the plot edges parallel to the screen) is the one of 0, 90, 180, -90 nearest north-up (north is 8 degrees off vertical, the plot's own rotation), at a steep pitch and a fixed zoom so the plate clears the views bar. */
 export const cameras = { iso: { yaw: 135, pitch: 33, x: 0, y: 0, z: 4 }, bird: { yaw: -90, pitch: 73, zoom: 0.58, x: 0, y: 0, z: 4 } };
 
-/** Legend fly-to cameras: Homes, Streets, Trees and green space, Little Beck. */
+/** Legend fly-to cameras: Homes, Streets, Trees and green space, Little Beck. Aimed from Cinematic's side (yaw 135, within 15 degrees of it) so flying there does not swing the view round. */
 export const legendCameras: Record<'homes' | 'streets' | 'trees' | 'beck', Partial<Camera>> = {
-  homes: { yaw: -35, pitch: 32, zoom: 1.05, x: -0.5, y: -40.5, z: 4 },
-  streets: { yaw: -35, pitch: 58, zoom: 0.95, x: -5.5, y: -28.5, z: 2 },
-  trees: { yaw: -45, pitch: 30, zoom: 2.0, x: -45.5, y: 51.5, z: 5 },
-  beck: { yaw: -85, pitch: 34, zoom: 2.2, x: -35.5, y: 95.5, z: 1 },
+  homes: { yaw: 135, pitch: 32, zoom: 1.05, x: -0.5, y: -40.5, z: 4 },
+  streets: { yaw: 135, pitch: 58, zoom: 0.88, x: 6, y: -40, z: 2 },
+  trees: { yaw: 135, pitch: 30, zoom: 2.0, x: -45.5, y: 51.5, z: 5 },
+  beck: { yaw: 120, pitch: 34, zoom: 1.9, x: -33, y: 98, z: 1 },
 };

@@ -2,7 +2,7 @@
 
 An interactive, hand-drawn isometric miniature of The Mulberries, a housing estate in Laceby, North East Lincolnshire, built on the [Pocket City](https://april-zhu.com/pocketcity) drawing kit. Turn it, zoom it, fly to the homes, streets, trees and Little Beck, and watch the seasons and the traffic.
 
-It is one static page with no backend or public API, prepared for [mulberries.trovster.com](https://mulberries.trovster.com) on GitHub Pages. The warm paper and fine ink look is Pocket City's own; the estate data comes from OpenStreetMap with local corrections, and the houses are individual replicas built from a researched inventory. Rear and side details that no reference shows are inferred, and the Notes say so. Street lamps, people, cars and their journeys are illustrative. No residents are shown or named.
+It is one static page with no backend or public API, prepared for [mulberries.trovster.com](https://mulberries.trovster.com) on GitHub Pages. The warm paper and fine ink look is Pocket City's own; the estate sits on a 228 m square plot and its data comes from OpenStreetMap with local corrections, and the houses are individual replicas built from a researched inventory. Rear and side details that no reference shows are inferred, and the Notes say so. Street lamps, people, cars and their journeys are illustrative. No residents are shown or named.
 
 ## Explore
 
@@ -50,7 +50,7 @@ npm run render -- --view cine,bird --season summer,winter
 | Test file | Covers |
 | --- | --- |
 | `tests/city.test.ts` | The city configuration against the scene: seasons, rain and snow sub-seasons, views and cameras (Cinematic a diamond, Bird's-eye square-on with north nearly up, street views along their centrelines), the season string the page sends against `src/engine/sky.js`, legend rows and counts, planting rules, UK plates |
-| `tests/houses.test.ts` | The house inventory: 68 dwellings with unique ids, every footprint covered once, semi and terrace pairing, per-street counts, driveways, garages, provenance of every record |
+| `tests/houses.test.ts` | The house inventory: 68 dwellings with unique ids, every footprint covered once, semi and terrace pairing, per-street counts, driveways, garages, the lit house, provenance of every record |
 | `tests/journeys.test.ts` | Journeys: connected departures and returns with the same spot and heading, left-hand traffic, clockwise roundabout, cars leaving and returning beyond the scene edge, spacing and kerb clearance, parked-car occupancy, pedestrians, deterministic frames across workers, and the worker copy of `positionAt` matching the typed one |
 | `tests/audit.test.ts` | The public-asset audit passes |
 
@@ -103,7 +103,7 @@ npm run map                                          # .venv/bin/python -I tools
 | `docs/` | `map.md` (map and corrections), `houses.md` (house inventory method), `research.md` (sources and findings) |
 | `tools/map/` | Map authoring: `prepare.py`, `corrections.json`, `lamps.py`, `preview.py` |
 | `tools/audit-public.mjs`, `public-assets.json` | Public-asset allowlist and deployment audit |
-| `tools/render.mjs`, `icons.mjs`, `render-social.mjs` | Screenshot checks, raster icons, social images |
+| `tools/render.mjs`, `qa.mjs`, `icons.mjs`, `render-social.mjs` | Screenshot checks, a small Chrome driver for scripted QA (see its header), raster icons, social images |
 | `vendor/pocket-city/` | Pocket City kit and map scripts with licence and `NOTICE.md` (kit files are never edited) |
 | `public/` | Only allowlisted runtime assets, `CNAME`, `.nojekyll`, robots and sitemap |
 | `.github/workflows/` | PR checks and GitHub Pages deployment |
@@ -111,7 +111,7 @@ npm run map                                          # .venv/bin/python -I tools
 
 ## Houses and journeys
 
-The 68 homes are individual replicas assembled from shared components with per-house details; [docs/houses.md](docs/houses.md) records the method and what is verified or inferred, [docs/map.md](docs/map.md) the map data and reconciliation, and [docs/research.md](docs/research.md) the sources. A small pool of residents' cars is parked on drives and kerbs; a few make staggered journeys from their driveways through the estate, clockwise round the Butt Lane mini-roundabout and off the edge of the scene, then return and park in the same spot. Traffic keeps left, with white front and yellow rear plates. A handful of anonymous pedestrians follow the footways and the walk across the green.
+The 68 homes are individual replicas assembled from shared components with per-house details, with garages, garden lawns, brown close-board fences and (at night) lit windows, on block-paved estate roads; [docs/houses.md](docs/houses.md) records the method and what is verified or inferred, [docs/map.md](docs/map.md) the map data and reconciliation, and [docs/research.md](docs/research.md) the sources. A small pool of residents' cars is parked on drives and kerbs; a few make staggered journeys from their driveways through the estate, clockwise round the Butt Lane mini-roundabout and off the edge of the scene, then return and park in the same spot. Traffic keeps left, with white front and yellow rear plates. A handful of anonymous pedestrians follow the footways and the walk across the green.
 
 ## Private sources
 

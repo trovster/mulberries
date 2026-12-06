@@ -56,13 +56,15 @@ Residents, house numbers, the home pin and the business on the aerial are not ma
 - Drives - `HOUSES.driveways` polygons appended to `SCENE.paths` (block paving).
 - Lawns - `HOUSES.gardens.lawns` pushed into `SCENE.lawns` before `city.js` runs, so drives, paths and roads paint over them.
   `src/scene/houses/gardens.ts` rasterises the plot (0.125 m), finds each house's back garden up to the fences and its front
-  garden up to the footway, and drops drives, paths, garages and walls.
-- `buildFences` - brown close-board fences (about 1.8 m, panels and posts; the grain and rails only when UPX < 0.3) from
+  garden up to the footway, and drops drives, paths, garages and walls. The free cells are traced into outlines and straightened
+  to within 0.14 m, so a garden is a few rings rather than a staircase of rectangles (the ground pass clips to every lawn each frame).
+- `buildFences` - brown close-board fences (about 1.8 m, panels and posts; panel joints and posts only when UPX < 0.3 and 0.45, the grain when UPX < 0.22, as one path per face) from
   `gardens.fences`: side boundaries on the midline between neighbouring side walls, rear boundaries where gardens meet back
   to back, the estate's south edge, and one along the house line of plot-03 from its garage to the road. Fronts stay open;
-  nothing crosses a drive, garage, road or footway. Long runs are split into short segments so they sort cheaply.
+  nothing crosses a drive, garage, road or footway. The data is cut into panels of at most 2.4 m; the engine draws up to 8 end-to-end collinear panels as one part,
+  because stamping and sorting a part costs more than drawing its quads (738 panels are 193 parts).
 - House lights - `SEASON.night` lights the windows of a deterministic third of the houses (the kit's never-dimmed `LIT`
-  colours). `HOUSES.lightHouse` (plot-22) is lit exactly when `SEASON.homeLights` is set, by day or night.
+  colours). `HOUSES.lightHouse` (plot-14, the western half of the pair at the south end of Maple Walk) is lit exactly when `SEASON.homeLights` is set, by day or night.
   `homeLightsOutline()` returns its screen hull (CSS px relative to the canvas) or null.
 
 Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 30 garages), plus one for the fences.

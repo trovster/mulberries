@@ -19,7 +19,7 @@ const chromePath = [process.env.CHROME, '/Applications/Google Chrome.app/Content
 
 export async function open({ url, size = [1440, 900], reduced = false, mobile, init, block, wait = true }) {
   const [W, H] = size, port = await freePort(), profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mqa-'));
-  const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--ignore-certificate-errors', `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
   let ws;
   for (let i = 0; i < 100 && !ws; i++) {
     await sleep(150);

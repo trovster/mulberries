@@ -112,14 +112,14 @@ test('the turned houses face the way their neighbours do', () => {
   same('plot-69', 'plot-68');
 });
 
-test('the lights house is the western home of the semi pair at the top of Maple Walk', () => {
+test('the lights house is plot-14, the western half of its pair at the south end of Maple Walk', () => {
   const [nx, ny] = (scene.meta as unknown as { north: number[] }).north, ex = ny, ey = -nx;
-  const c = (h: { footprint: Pt[] }): Pt => [h.footprint.reduce((s, p) => s + p[0], 0) / h.footprint.length, h.footprint.reduce((s, p) => s + p[1], 0) / h.footprint.length];
-  const north = (h: { footprint: Pt[] }) => c(h)[0] * nx + c(h)[1] * ny, east = (h: { footprint: Pt[] }) => c(h)[0] * ex + c(h)[1] * ey;
-  const pairs = houses.filter((h) => h.street === 'Maple Walk' && h.form === 'semi-left');
-  const top = pairs.reduce((a, b) => (north(b) > north(a) ? b : a));
-  const west = [top, byId.get(top.partners[0])!].reduce((a, b) => (east(b) < east(a) ? b : a));
-  assert.equal(lightHouse, west.id);
+  const east = (h: { footprint: Pt[] }) => h.footprint.reduce((s, p) => s + p[0] * ex + p[1] * ey, 0) / h.footprint.length;
+  const h = byId.get(lightHouse)!;
+  assert.equal(lightHouse, 'plot-14');
+  assert.equal(h.street, 'Maple Walk');
+  assert.deepEqual(h.partners, ['plot-15']);
+  assert.ok(east(h) < east(byId.get('plot-15')!), 'plot-14 is west of plot-15');
 });
 
 const streetPolys = [...(scene.roads as unknown as Pt[][][]), ...(scene.paths as unknown as Pt[][][])];
@@ -143,11 +143,13 @@ test('fences are short panels that never cross a drive, garage, house, road or f
 test('every house has lawn, kept off its drive and the street', () => {
   assert.equal(gardens.lawns.length, 68);
   for (const rings of gardens.lawns) {
-    for (const r of rings) {
-      const c: Pt = [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+    const xs = rings.flat().map((p) => p[0]), ys = rings.flat().map((p) => p[1]);
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) {
+      const c: Pt = [x, y];   // every half metre inside the lawn (outlines are even-odd rings)
+      if (!inRings(c, rings)) continue;
       const hidden = [...garages.map((g) => ringOfFrame(g.frame)), ...houses.map((h) => h.footprint)].some((q) => inside(c, q));   // under a roof it never shows
-      assert.ok(hidden || !driveways.some((d) => inside(c, ribbon(d.path, 1.6))), `lawn piece at ${c} is on a drive`);
-      assert.ok(!streetPolys.some((q) => inRings(c, q) && nearestOnRings(c, q).d > 0.3), `lawn piece at ${c} is on a road or footway`);   // the 0.125 m raster edge may lap a footway's edge, never its middle
+      assert.ok(hidden || !driveways.some((d) => inside(c, ribbon(d.path, 1.6)) && Math.hypot(c[0] - d.path[0][0], c[1] - d.path[0][1]) > 1), `lawn at ${c} is on a drive`);   // the mouth of a drive, where it meets the footway, is the cut's square end
+      assert.ok(!streetPolys.some((q) => inRings(c, q) && nearestOnRings(c, q).d > 0.3), `lawn at ${c} is on a road or footway`);   // the 0.25 m cells may lap a footway's edge, never its middle
     }
   }
 });

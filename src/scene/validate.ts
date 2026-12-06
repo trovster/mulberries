@@ -76,6 +76,6 @@ export function validateCity(city: City, scene: SceneData): Validation {
   if (new Set(viewIds).size !== viewIds.length) problems.push('duplicate view id');
   if (viewIds.some((id) => ['cine', 'bird', 'free', 'iso'].includes(id))) problems.push('view ids cine, bird, free and iso are built in');
 
-  for (const n of city.notes ?? []) if (!n.links?.length) warnings.push(`field note "${n.title}" has no source link`);
+  for (const n of city.notes ?? []) if (!n.links?.length) warnings.push(`note "${n.title}" has no source link`);
   return { problems, warnings };
 }
