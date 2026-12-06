@@ -99,11 +99,29 @@ test('every garage is parallel (or square) to its house and set back to the rear
   }
 });
 
-test('every Maple Walk house has a garage with its own drive or one shared with its pair', () => {
-  const maple = houses.filter((h) => h.street === 'Maple Walk');
-  assert.equal(maple.length, 14);
+test('every Maple Walk house has a garage with its own drive or one shared with its pair (plot-16 and plot-17 park in their curtilage)', () => {
+  const maple = houses.filter((h) => h.street === 'Maple Walk' && !['plot-16', 'plot-17'].includes(h.id));
+  assert.equal(maple.length, 12);
   for (const h of maple) assert.ok(h.garage && garages.some((g) => g.id === h.garage && g.owners.includes(h.id)), h.id);
+  for (const id of ['plot-16', 'plot-17']) assert.ok(!byId.get(id)!.garage && driveways.find((d) => d.houseId === id)!.garageId === null, id);
   for (const h of houses.filter((x) => ['plot-03', 'plot-59'].includes(x.id))) assert.ok(h.garage, h.id);
+});
+
+test('the Ash pairs have a garage each: gm8 serves plot-14, gm9 plot-15, gp2 plot-07 and gp4 plot-08', () => {
+  const owners = (id: string) => garages.find((g) => g.id === id)!.owners;
+  assert.deepEqual(owners('gm8'), ['plot-14']);
+  assert.deepEqual(owners('gm9'), ['plot-15']);
+  assert.deepEqual(owners('gp2'), ['plot-07']);
+  assert.deepEqual(owners('gp4'), ['plot-08']);
+  assert.deepEqual(['plot-07', 'plot-08', 'plot-14', 'plot-15'].map((id) => byId.get(id)!.garage), ['gp2', 'gp4', 'gm8', 'gm9']);
+});
+
+test('the pair plot-14/plot-15 has two first-floor windows on the front of each house and two on the rear', () => {
+  for (const id of ['plot-14', 'plot-15']) {
+    const w = byId.get(id)!.windows;
+    assert.equal(w.front.first.length, 2, id);
+    assert.equal(w.rear.first.length, 2, id);
+  }
 });
 
 test('the turned houses face the way their neighbours do', () => {
@@ -189,13 +207,60 @@ test('one fence on every boundary (no two panels overlap or cross; they meet at 
   }
 });
 
-test('no fence runs along a garage side wall or in front of it: the side fence starts at its rear wall (plot-14 and gm8)', () => {
-  for (const g of garages) {
+/** A point in a frame: s along, d back from the front wall. */
+const locIn = (F: { origin: Pt; front: Pt; along: Pt }, p: Pt): Pt => [(p[0] - F.origin[0]) * F.along[0] + (p[1] - F.origin[1]) * F.along[1], -((p[0] - F.origin[0]) * F.front[0] + (p[1] - F.origin[1]) * F.front[1])];
+/** A garage level with its house (its front starts less than 1.5 m behind the house's rear wall), as opposed to one out in the rear garden. */
+const besideHouse = (g: { frame: { origin: Pt; front: Pt; along: Pt; width: number; depth: number }; owners: string[] }): boolean => {
+  const F = frameOf(g.owners[0]);
+  return Math.min(...ringOfFrame(g.frame).map((p) => locIn(F, p)[1])) < F.depth + 1.5;
+};
+
+test('no fence runs along the side wall of a garage beside its house or in front of it: the side fence starts at its rear wall (gm8 and gm9)', () => {
+  for (const g of garages.filter(besideHouse)) {
     const F = g.frame;
     for (const [a, b] of gardens.fences) {
-      const v: Pt = [(a[0] + b[0]) / 2 - F.origin[0], (a[1] + b[1]) / 2 - F.origin[1]];
-      const s = v[0] * F.along[0] + v[1] * F.along[1], d = -(v[0] * F.front[0] + v[1] * F.front[1]);
+      const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
       assert.ok(!(s > -0.3 && s < F.width + 0.3 && d > -4 && d < F.depth - 0.1) || g.owners[0] === 'plot-03', `a fence runs beside or in front of ${g.id}`);   // plot-03's runs on to the road (HOUSE_LINE_FENCES)
+    }
+  }
+});
+
+test('gm8 and gm9 mirror each other: a fence on the far side of each garage, behind its rear wall, away from the pair', () => {
+  for (const id of ['gm8', 'gm9']) {
+    const g = garages.find((x) => x.id === id)!, F = g.frame, house = byId.get(g.owners[0])!;
+    const hc = house.footprint.reduce((q, p) => [q[0] + p[0] / house.footprint.length, q[1] + p[1] / house.footprint.length], [0, 0]) as Pt;
+    const far = locIn(F, hc)[0] > F.width / 2 ? -1 : 1;   // the side of the garage away from its house
+    const near = gardens.fences.filter(([a, b]) => {
+      const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      return d > F.depth - 0.1 && d < F.depth + 8 && (far < 0 ? s > -1.5 && s < 0.3 : s > F.width - 0.3 && s < F.width + 1.5);
+    });
+    assert.ok(near.length >= 1, `${id} has no fence on its far side behind it`);
+  }
+});
+
+test('the fence between plot-07 and plot-08 runs on the party-wall line out into the rear gardens, and plot-08 is closed on its drive side', () => {
+  const F = frameOf('plot-07'), u = byId.get('plot-08')!.unit;
+  const party = u.s1;   // the party wall in the group frame (plot-08 is the lower half of the pair)
+  const onLine = gardens.fences.filter(([a, b]) => {
+    const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    return Math.abs(s - party) < 0.5 && d > F.depth && d < F.depth + 8;
+  });
+  assert.ok(onLine.length >= 1, 'no fence on the party-wall line behind the pair');
+  const sideOfDrive = gardens.fences.filter(([a, b]) => {
+    const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    return s > u.s0 + 0.5 && s < u.s1 && d > F.depth && d < F.depth + 6;
+  });
+  assert.ok(sideOfDrive.length >= 1, 'plot-08 has no fence along its drive');
+});
+
+test('a house\'s side garden that faces a street is open-plan: the street fence starts at the rear corner (plot-04, plot-41, plot-42, plot-59, plot-60)', () => {
+  for (const id of ['plot-04', 'plot-41', 'plot-42', 'plot-59', 'plot-60']) {
+    const h = byId.get(id)!, F = frameOf(id);
+    const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (const [a, b] of gardens.fences) {
+      const m = mid(a, b), [s, d] = locIn(F, m);
+      if (ringDistance([m], h.footprint) > 14 || !streetPolys.some((r) => inRings(m, r) || nearestOnRings(m, r).d < 0.9)) continue;   // a fence beside a street, near this house
+      assert.ok(!(d > 0.4 && d < F.depth - 0.4 && (s < h.unit.s0 || s > h.unit.s1)), `${id}: a fence stands along a street in front of the house's rear wall at ${m.map((v) => v.toFixed(1))} (d ${d.toFixed(1)})`);
     }
   }
 });

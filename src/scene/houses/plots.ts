@@ -52,9 +52,15 @@ export const GARAGES: Record<string, number[]> = {
   gs1: [30], gs2: [32], gs3: [34],
   gm2: [24], gm4: [26], gm5: [27],
   // Maple Walk: every home (singles have their own, pairs share one)
-  gp1: [4], gm6: [5], gm7: [6], gp2: [7, 8], gm8: [14, 15], gm9: [16, 17], gm3: [18, 19], gm10: [20], gm1: [21, 22],
+  gp1: [4], gm6: [5], gm7: [6], gp2: [7], gp4: [8], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
   // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
   gp3: [3], gm11: [59, 58],
+};
+
+/** First-floor window counts that differ from the type's rhythm, per plot: the pair plot-14/plot-15 is wider than the other Ash pairs (6.8 m
+    a unit), which gave its rear three windows a floor; it has two, and two on the front. */
+export const FIRST_FLOOR: Record<string, { front?: number; rear?: number }> = {
+  'plot-14': { front: 2, rear: 2 }, 'plot-15': { front: 2, rear: 2 },
 };
 
 /** The home whose lights the page toggles by clicking (tests/houses.test.ts checks it from the geometry): the western house of the

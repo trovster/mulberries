@@ -30,7 +30,10 @@ const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), 
 /** Garages put by hand (so re-running the script does not move them): ENU centre, and which way the door faces: 'A' along the house
     front axis, 'B' along the house. Walls stay parallel to the house; the drive is found as usual.
     gp1: the empty space beside the Mulberry Lane lamp, west of plot-04, its position in the first release, door to Mulberry Lane. */
-const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' } };
+const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' },
+  // gm9: where it already stood, now plot-15's alone (the gap beside plot-15 is only 3.5 m wide, so gm8's exact mirror does not fit);
+  // gp4: plot-08's own, behind its rear garden by the corridor that gp2's drive uses (the south side of the pair is Aspen Lane's footway and road)
+  gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-55.75, -57.15], o: 'A' } };
 
 const rings = (b) => ccw(b.ring.length > 3 && b.ring[0][0] === b.ring.at(-1)[0] && b.ring[0][1] === b.ring.at(-1)[1] ? b.ring.slice(0, -1) : b.ring);
 const dwellings = scene.buildings.filter((b) => b.dw);
