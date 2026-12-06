@@ -281,7 +281,7 @@ node -e "import('./src/scene/houses.ts').then(({driveways}) => require('node:fs'
   (-31.4, -80.6)). Like every lamp it is a kit lamp, so it has a light pool at Night.
 - **Large bench** (owner's brief): `{k:'bench-large', x, y, face}` in corrections.json (`face` = the direction it looks,
   ENU degrees from east; `prepare.py` writes it as `a`, scene degrees). It sits on the roundabout-green lawn 0.25 m back
-  from the south edge of Mulberry Lane's footway, facing the footway, scene about (-75.3, -21.7). It is 2.9 m long,
+  from the south edge of Mulberry Lane's footway, midway along the green, facing the footway, scene about (-81.2, -23.4). It is 2.9 m long,
   0.85 m deep, seat at 0.8 m, back to 1.55 m (the kit's is 1.6 x 0.6 x 0.9 m): wood slats on cast-iron ends. `journeys.js`
   section 2c pushes it into the kit's `streetFurniture` (so it is stamped and depth-sorted like the lamps) and adds its
   cast shadow to the ground layer with the kit's `castShadow`, the way houses and trees get theirs. Checked from four yaws.

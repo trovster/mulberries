@@ -172,7 +172,7 @@
     {"k": "lamp", "x": -101.9, "y": -42.7},
     {"k": "lamp", "x": -106.3, "y": -69.7},
     {"k": "lamp", "x": -31.0, "y": -70.3, "estimated": true, "reason": "Hand-placed (owner's brief): the lamp at the top of Maple Walk's corner, on the back of the footway in front of the semi-detached pair plot-14/plot-15 where Maple Walk bends into Aspen Lane, on the line of the pair's party wall. Not surveyed."},
-    {"k": "bench-large", "x": -66.3, "y": -5.9, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, 0.25 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."}
+    {"k": "bench-large", "x": -72.3, "y": -6.7, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, midway along the green's frontage, 0.25 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."}
   ],
   "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
 
