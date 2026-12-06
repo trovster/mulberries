@@ -244,12 +244,7 @@ def main():
                          [g.buffer(3.5, cap_style=2, join_style=1) for g in aspen])
     S['pave'] = rings(unary_union([poly_of(r) for r in S['roads']]).difference(tarmac.buffer(.01)).buffer(.01).intersection(SQ))
     S['pave'] = [r for r in S['pave'] if Polygon(r[0]).area > 4]   # slivers at the roundabout corners
-    # Aspen Lane's dashed white centre line (drawn like Butt Lane's): along the straight, from just past the corner (the kit
-    # starts its first dash 3 m in) to the south-west bend's first node, which is also where the straight ends
-    for g in named['Aspen Lane']:
-        pts = list(g.coords); bend = len(pts) - 1   # the line runs from the dead end to the Maple Walk bend node
-        straight = [list(g.interpolate(g.length - TURN).coords[0])] + pts[bend - 1:2:-1]   # corner end first; pts[3] is the straight's west end
-        S['centerlines'].append({'name': 'Aspen Lane', 'p': [[r2(x), r2(y)] for x, y in straight]})
+    # Aspen Lane has no centre line (owner's request): only Butt Lane keeps the kit's dashed one
     S['meta']['origin'] = C['origin']
     S['meta']['enu'] = 'corrections use [east,north] m from meta.origin; scene = rotate(-meta.rotation) of ENU relative to plot centre'
     S['meta']['corrections'] = 'tools/map/corrections.json'

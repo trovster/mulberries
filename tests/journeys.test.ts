@@ -382,3 +382,82 @@ test('worker engine: thinned pedestrians, no kit cars, frames are the same for t
   assert.notEqual(draw(49), draw(51.5), 'cars move');
   assert.ok(x.journeyParts(49).length > built[0].b.parked.length - 3, 'parked and moving cars are drawn');
 });
+
+/** The worker engine (kit + houses + journeys) in a vm with a stub canvas, exposing `expose` (a list of its globals). */
+async function engineWith(expose: string): Promise<Record<string, any>> {
+  const vm = await import('node:vm');
+  const { housesPayload } = await import('../src/scene/houses.ts');
+  const rd = (f: string) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const data = `const SCENE=${JSON.stringify(scene)};\nconst CITY=${JSON.stringify(city)};\nconst HOUSES=${JSON.stringify(housesPayload())};`;
+  const src = [
+    'self.PHONE_PROFILE=false;self.PAGE_SEARCH="?season=summer";',
+    ...['projection', 'models', 'streetFigures'].map((k) => rd(`vendor/pocket-city/kit/${k}.js`)),
+    data,
+    rd('src/engine/houses.js'),
+    rd('vendor/pocket-city/kit/city.js'),
+    rd('src/engine/journeys.js'),
+    `this.__x={${expose}};`,
+  ].join('\n');
+  const stub = class {
+    constructor() {
+      return new Proxy(this, { get: (t: any, k) => (k in t ? t[k] : () => {}) });
+    }
+  };
+  const ctx: Record<string, unknown> = { console, URLSearchParams, Path2D: stub, stamp: (key: string) => `<stamp id="${key}"/>` };
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return ctx.__x as Record<string, any>;
+}
+
+test('the owner car is parked on the lit house drive and a departure time makes it leave and later return', async () => {
+  const { lightHouse } = await import('../src/scene/houses.ts');
+  const o = city.journeys!.owner!;
+  const drive = realDrives.find((d) => d.houseId === lightHouse)!;
+  assert.ok(o && drive, 'an owner car on the lit house drive');
+  assert.deepEqual([o.spot!.x, o.spot!.y], [drive.spots[0].x, drive.spots[0].y]);
+  assert.ok(!city.journeys!.parked.some((p) => p.id.startsWith(lightHouse + '-')), 'no second car on that drive');
+  assert.ok(!city.journeys!.cars.some((c) => c.id === o.id), 'the owner car is not on the timetable');
+  assert.ok(city.journeys!.parked.every((p) => dist([p.x, p.y], [o.spot!.x, o.spot!.y]) > 2.6), 'no car shares its spot');
+  const total = o.legs[0].dur + o.away + o.legs[1].dur;
+  // typed: parked until the departure, driving after it, away, driving back, parked again in the same spot
+  assert.equal(positionAt(o, 1e6).state, 'parked', 'never clicked: stays parked');
+  const at = (t: number) => positionAt({ ...o, start: 100 }, t, BOUND);
+  assert.equal(at(50).state, 'parked');
+  assert.equal(at(100 + o.legs[0].dur / 2).state, 'driving');
+  assert.equal(at(100 + o.legs[0].dur + o.away / 2).state, 'away');
+  assert.equal(at(100 + o.legs[0].dur + o.away + o.legs[1].dur / 2).state, 'driving');
+  const end = at(100 + total + 1);
+  assert.deepEqual([end.state, end.x, end.y, end.h], ['parked', o.spot!.x, o.spot!.y, o.spot!.h]);
+  // worker: the render message's departure drives the same thing; it is drawn parked (a stamp) or moving, never both
+  const x = await engineWith('journeyParts,setOwnerDeparture,setSeason,ownerCarOutline');
+  const stamped = (t: number) => x.journeyParts(t).some((p: { svg?: string }) => p.svg === `<stamp id="jr${o.id}"/>`);
+  x.setOwnerDeparture(null);
+  assert.ok(stamped(10) && stamped(5000), 'parked with no departure');
+  x.setOwnerDeparture(100);
+  assert.ok(stamped(50), 'parked before the departure');
+  assert.ok(!stamped(100 + o.legs[0].dur / 2), 'gone from its drive while driving');
+  assert.ok(!stamped(100 + o.legs[0].dur + o.away / 2), 'away');
+  assert.ok(stamped(100 + total + 1), 'parked again after the journey');
+  x.setOwnerDeparture(null);
+  assert.equal(x.ownerCarOutline(), null, 'no outline before a frame sets the camera');
+});
+
+test('dogs: some walkers on the green walk have one, nobody else, and the choice is stable', async () => {
+  const x = await engineWith('TRAFFIC:()=>TRAFFIC,hasDog,setSeason');
+  x.setSeason('summer');
+  let green = 0;
+  let dogs = 0;
+  const seen = new Set<number>();
+  for (let t = 0; t < 3000; t += 10) {
+    for (const a of x.TRAFFIC().to(t) as { id: number; path: { dogWalk?: boolean } }[]) {
+      assert.equal(x.hasDog(a), x.hasDog(a), 'stable');
+      if (!a.path.dogWalk) assert.ok(!x.hasDog(a), 'dogs only on the green');
+      if (seen.has(a.id) || !a.path.dogWalk) continue;
+      seen.add(a.id);
+      green++;
+      if (x.hasDog(a)) dogs++;
+    }
+  }
+  assert.ok(green >= 4 && dogs >= 1 && dogs < green, `${dogs} of ${green} green walkers have a dog`);
+});

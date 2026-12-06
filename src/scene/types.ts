@@ -154,6 +154,8 @@ export interface CityJourneys {
   bound: number;
   roundabout: Roundabout;
   cars: JourneyCar[];
+  /** The owner's car on the lit house's drive: parked until a click sets its `start` (the worker overrides it from the render message), then one journey. Not in `cars`. */
+  owner?: JourneyCar;
   parked: ParkedCar[];
   /** Indices into scene.routes of the pedestrian routes that keep a feed, and their base interval in seconds. */
   peds: { routes: number[]; interval: number };

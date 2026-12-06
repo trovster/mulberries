@@ -5,6 +5,7 @@ import './style.css';
 import type { Camera, City, SceneData } from './scene/types.ts';
 import { northYaw } from './scene/cameras.ts';
 import { composeSeason } from './scene/seasonKey.ts';
+import { positionAt } from './scene/journeys.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const q = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector(sel) as T;
@@ -37,6 +38,8 @@ interface Frame {
   scale: number;
   /** The outline of the house whose lights a click toggles, in canvas CSS pixels (null when the engine has none). */
   home?: [number, number][] | null;
+  /** The outline of the owner's car while it is parked and in view, in canvas CSS pixels: a click sends it off on a journey. */
+  car?: [number, number][] | null;
   seq: number;
   generation?: number;
   error?: string;
@@ -57,6 +60,8 @@ interface RenderRequest {
   wobble: number;
   finish: string;
   season: string;
+  /** Simulation time at which the owner's car was clicked (null: not yet), so every worker draws the same journey. */
+  depart: number | null;
   seq: number;
   generation: number;
 }
@@ -136,6 +141,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let ordinary = season;
   let night = false; // independent of the season; combines with rain and snow
   let homeLights = false; // one house's lights, toggled by clicking it
+  let depart: number | null = null; // simulation time at which the owner's car was clicked and drove off (src/engine/journeys.js)
   let playing = !smallerMotion;
   let rotating = false; // never starts by itself, reduced motion or not
   let time = 0;
@@ -326,6 +332,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     season = s;
     if (change) {
       time = 0;
+      depart = null;
       generation++;
     }
     const parent = SEASONS.find((x) => x.id === s)?.sub ?? s;
@@ -357,6 +364,20 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   function setHomeLights(on: boolean): void {
     homeLights = on;
     restyle();
+  }
+  /** The owner's car (on the lit house's drive) is parked now: before the click, or once its journey is over. */
+  const carParked = (): boolean => {
+    const o = CITY.journeys?.owner;
+    return !!o && positionAt(depart === null ? o : { ...o, start: depart }, time, CITY.journeys!.bound).state === 'parked';
+  };
+  /** Send the owner's car off: it leaves its drive now, makes its journey out of the estate and comes back to park again. Starts the simulation if it is paused. */
+  function driveHomeCar(): boolean {
+    if (!carParked()) return false;
+    depart = time;
+    generation++; // frames drawn before the click still show the car parked
+    if (!playing) setPlay(true);
+    redraw();
+    return true;
   }
   $('daynight').onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-n]');
@@ -434,10 +455,12 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     }
     return hit;
   };
-  const overHome = (e: PointerEvent) => {
+  const overPoly = (poly: [number, number][] | null, e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
-    return !!homePoly && inside(homePoly, e.clientX - r.left, e.clientY - r.top);
+    return !!poly && inside(poly, e.clientX - r.left, e.clientY - r.top);
   };
+  const overHome = (e: PointerEvent) => overPoly(homePoly, e);
+  const overCar = (e: PointerEvent) => overPoly(carPoly, e);
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (e.button !== 0 && e.button !== 2) return;
@@ -451,7 +474,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   canvas.onpointermove = (e) => {
     const before = touches.get(e.pointerId);
     if (!before || !baseline) {
-      canvas.style.cursor = e.pointerType === 'mouse' && overHome(e) ? 'pointer' : '';
+      canvas.style.cursor = e.pointerType === 'mouse' && (overCar(e) || overHome(e)) ? 'pointer' : '';
       return;
     }
     const was = mid([...touches.values()]);
@@ -477,8 +500,11 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     resetTouch();
   };
   canvas.onpointerup = (e) => {
-    // A press and release within 4 px, no modifier, no pan or pinch: a click. Inside the home's outline it toggles that home's lights.
-    if (down && touches.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 4 && overHome(e)) setHomeLights(!homeLights);
+    // A press and release within 4 px, no modifier, no pan or pinch: a click. On the owner's car it drives away (the car is in front of the house, so it wins); inside the home's outline it toggles that home's lights.
+    if (down && touches.size === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 4) {
+      if (overCar(e)) driveHomeCar();
+      else if (overHome(e)) setHomeLights(!homeLights);
+    }
     down = null;
     release(e);
   };
@@ -528,6 +554,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let lastRequest = -Infinity;
   let lastTime = 0;
   let homePoly: [number, number][] | null = null; // the displayed frame's clickable home
+  let carPoly: [number, number][] | null = null; // and the owner's parked car
   let mainRenderer: Renderer | null = null;
   let attemptedFallback = false;
   const screenCtx = canvas.getContext('2d', { alpha: true })!;
@@ -538,6 +565,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     }
     shown = frame.seq;
     homePoly = frame.home ?? null;
+    carPoly = frame.car ?? null;
     const img = frame.bitmap;
     if (extraWorker) setTimeout(() => extraWorker && extraWorker(), 1500);
     if (canvas.width !== img.width || canvas.height !== img.height) {
@@ -625,6 +653,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       attemptedFallback = false;
       lastKey = '';
       time = 0;
+      depart = null;
       toggleLegend(!phone);
       $('hint').textContent = hintText();
       startWorkers();
@@ -659,7 +688,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (!slot && !mainRenderer) return;
     lastRequest = now - lastRequest >= 2 * interval ? now : lastRequest + interval;
     lastKey = key;
-    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night, homeLights), seq: ++seq, generation };
+    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night, homeLights), depart, seq: ++seq, generation };
     if (slot) {
       slot.busy = true;
       slot.worker.postMessage(m);
@@ -693,6 +722,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     setNight,
     setRotate,
     setHomeLights,
+    /** Click the owner's car without the pointer: it drives off now (starting the simulation if paused). False if it is not parked. */
+    driveHomeCar,
     /** Free view at exactly this camera (missing fields keep their current value). */
     setCamera(cam) {
       setView('free');
@@ -717,6 +748,9 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
         rotating,
         homeLights,
         home: homePoly,
+        car: carPoly,
+        /** Simulation time of the owner's car's departure (null before the click). */
+        depart,
         reducedMotion: smallerMotion,
         ready: !!$('loading').hidden,
         /** True once the frame for the current camera, season and time is on screen. */
@@ -735,6 +769,7 @@ declare global {
       setNight(on: boolean): void;
       setRotate(on: boolean): void;
       setHomeLights(on: boolean): void;
+      driveHomeCar(): boolean;
       setCamera(cam: Partial<Camera>): void;
       setTime(t: number): void;
       readonly state: {
@@ -748,6 +783,8 @@ declare global {
         rotating: boolean;
         homeLights: boolean;
         home: [number, number][] | null;
+        car: [number, number][] | null;
+        depart: number | null;
         reducedMotion: boolean;
         ready: boolean;
         idle: boolean;
