@@ -94,8 +94,8 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 - **Eastern hedge**: small `Hedge` trees (3.2 m, 2.4 m apart) down the east edge, plus `scene.hedges`. **Western hedge**
   (`hedge-west`): a lower, bushier row (about 2.4 m, 1.25 m apart, little sideways scatter) along the back of Butt Lane's
   east footway, its crowns overhanging the footway edge by about 0.6 m, as one run from the south-west corner of the
-  roundabout green to the south edge of the plot. The one break is plot-01's drive, which crosses the line to Butt Lane
-  (`gaps`: centre ENU and radius). Both lines are estimated.
+  roundabout green to the south edge of the plot. It has no breaks: the house inventory routes drives round
+  hedges (`src/scene/houses/derive.ts`), so plot-01's drive reaches Aspen Lane. Both lines are estimated.
 - **Aspen Lane's north arm moved east** (`osm_node_shifts`, owner's brief): in OSM the arm's carriageway touches the back
   of Butt Lane's footway, so the western hedge could not run past it (the hedge had a hole where the road was). The four
   nodes of the Aspen Lane way from the dead end to the start of the straight are moved 3.5 m east in the scene frame

@@ -173,7 +173,7 @@ test('Aspen Lane has a centre line along its straight, from the Maple Walk bend;
   const ys = hedge.map((t) => t[1]).sort((a, b) => a - b);
   assert.ok(ys[0] < -110 && ys[ys.length - 1] > -30, 'the hedge runs from the roundabout green to the south edge');
   const gaps = ys.map((y, i) => (i ? y - ys[i - 1] : 0)).filter((g) => g > 2.6);
-  assert.ok(gaps.length <= 1 && gaps.every((g) => g < 6), `gaps in the western hedge: ${gaps}`);   // the one break is plot-01's drive mouth
+  assert.deepEqual(gaps, [], 'the western hedge has no gaps');
   assert.ok(hedge.every((t) => !inAny([t[0], t[1]], sc.roads)), 'a hedge tree stands in the road');
 });
 

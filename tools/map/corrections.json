@@ -74,9 +74,9 @@
       "reason": "Dense hedge/scrub belt down the east edge, between the public footpath and the drain (aerial: continuous dark mottled band ~8 m wide). Drawn as a close row of small 'Hedge' trees and also exported under scene.hedges as a polyline for a continuous hedge mesh."
     },
     {
-      "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "jitter": 0.2, "gaps": [[-92.94, -77.92, 2.0]], "height": 2.4, "estimated": true,
+      "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "jitter": 0.2, "height": 2.4, "estimated": true,
       "p": [[-81.25, -9.12], [-82.97, -22.01], [-84.57, -29.86], [-86.18, -37.72], [-87.79, -45.57], [-89.4, -53.42], [-90.61, -61.33], [-95.34, -95.0]],
-      "reason": "Low bushy hedge row along the estate's west boundary, one continuous run from the south-west corner of the roundabout green (just inside the back of Butt Lane's east footway, its crowns overhanging the footway edge by about 0.6 m) down to the plot's south edge, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set. Aspen Lane's north arm is moved 3.5 m east (osm_node_shifts) so the carriageway no longer cuts it. The one break is plot-01's drive, which runs west across the hedge line to Butt Lane (gaps: centre ENU, radius 2 m). Line and species are estimated, not surveyed."
+      "reason": "Low bushy hedge row along the estate's west boundary, one continuous run from the south-west corner of the roundabout green (just inside the back of Butt Lane's east footway, its crowns overhanging the footway edge by about 0.6 m) down to the plot's south edge, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set. Aspen Lane's north arm is moved 3.5 m east (osm_node_shifts) so the carriageway no longer cuts it. It has no breaks: drives are routed round hedges, so plot-01's drive reaches Aspen Lane. Line and species are estimated, not surveyed."
     }
   ],
 

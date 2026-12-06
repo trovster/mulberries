@@ -14,6 +14,7 @@ export interface SceneInput {
   paths: Pt[][][];
   water?: Pt[][][];
   lawns: { kind: string; r: Pt[][] | Pt[] }[];
+  hedges?: { p: Pt[]; width: number }[];
 }
 
 const hash = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
@@ -257,6 +258,8 @@ export function buildInventory(scene: SceneInput): HouseData {
   grid.fill(grid.road, scene.roads);
   grid.fill(grid.mask, scene.buildings.map((b) => [cleanRing(b.ring)]));
   grid.fill(grid.mask, scene.water ?? []);
+  const hedges = (scene.hedges ?? []).map((h) => [ribbon(h.p, h.width)]);
+  grid.fill(grid.mask, hedges);   // no drive cuts through a hedge
   grid.fill(grid.mask, scene.lawns.filter((l) => /grass|wood|recreation|basin/.test(l.kind)).map((l) => (Array.isArray(l.r[0][0]) ? (l.r as Pt[][]) : [l.r as Pt[]])));
   grid.transform();
 
@@ -350,7 +353,10 @@ export function buildInventory(scene: SceneInput): HouseData {
     const s = h.door.side === 'left' ? h.unit.s1 - 1.6 : h.door.side === 'right' || h.door.side === 'side' ? h.unit.s0 + (uw > 5 ? 1.7 : uw / 2) : h.unit.s1 - 1.7;
     const wall = add(add(f.origin, rv, s), fv, 0);
     const setback = (() => {
-      for (let d = 0.4; d < 14; d += 0.4) if ([...scene.roads, ...scene.paths].some((r) => inRings(add(wall, fv, d), r))) return d;
+      for (let d = 0.4; d < 14; d += 0.4) {
+        if (hedges.some((r) => inRings(add(wall, fv, d), r))) return 0;   // a hedge closes the front garden off from the road: park beside the house
+        if ([...scene.roads, ...scene.paths].some((r) => inRings(add(wall, fv, d), r))) return d;
+      }
       return 6;
     })();
     const off = Math.max(2.7, Math.min(3.6, setback - 2.2));

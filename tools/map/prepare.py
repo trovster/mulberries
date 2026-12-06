@@ -203,9 +203,8 @@ def main():
             o = rng.uniform(-jit, jit); yield q.x - ty / mm * o, q.y + tx / mm * o
             d += spacing * rng.uniform(.8, 1.2)
     for h in C['hedges']:
-        rng = random.Random(3); gaps = [(T(g[:2]), g[2]) for g in h.get('gaps', [])]   # [east, north, radius]: a drive mouth the hedge must not close
-        n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], h.get('jitter', .6), rng)
-                if not any(math.hypot(x - c[0], y - c[1]) < r for c, r in gaps))
+        rng = random.Random(3)
+        n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], h.get('jitter', .6), rng))
         S['corrections'].append({'kind': 'hedge', 'id': h['id'], 'trees': n, 'estimated': h['estimated']})
     S['hedges'] = [{'id': h['id'], 'name': h['name'], 'height': h['height'], 'width': 1.6, 'p': [[r2(x), r2(y)] for x, y in Ts(h['p'])]} for h in C['hedges']]
     for b in C['beck_trees']:
