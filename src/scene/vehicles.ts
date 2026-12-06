@@ -25,6 +25,9 @@ export interface PoolCar {
   speed: number;
 }
 
+/** The owner's car, parked on the lit house's drive: it stays put until it is clicked, then makes one journey (src/main.ts). */
+export type OwnerCar = Omit<PoolCar, 'street' | 'at'>;
+
 export interface ThroughCar {
   id: string;
   model: CarModel;
@@ -52,6 +55,7 @@ export interface VehicleConfig {
   pause: number;
   pool: PoolCar[];
   through: ThroughCar[];
+  owner: OwnerCar;
   /** Share of the remaining drives that hold a permanently parked car (chosen by hashing the house id). */
   parkedShare: number;
   kerb: { street: string; cars: KerbCar[] };
@@ -74,6 +78,7 @@ export const vehicles: VehicleConfig = {
     { id: 'pass-1', model: 'hatch', colour: '#c9ccd0', from: 'south', to: 'west', every: 300, speed: 9 },
     { id: 'pass-2', model: 'suv', colour: '#a8483f', from: 'west', to: 'south', every: 600, speed: 9 },
   ],
+  owner: { id: 'car-owner', model: 'sedan', colour: '#4b4b55', out: 'west', back: 'south', away: 90, speed: 7 },
   parkedShare: 0.36,
   kerb: {
     street: 'Mulberry Lane',

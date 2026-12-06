@@ -52,10 +52,51 @@ function jPositionAt(car, t, bound) {
 if (JD) {
   for (let i = FEEDS.length - 1; i >= 0; i--) {
     if (FEEDS[i].kind !== 'ped' || !JD.peds.routes.includes(i)) FEEDS.splice(i, 1);
-    else FEEDS[i].interval = JD.peds.interval * (PHONE ? 1.4 : 1);
+    else {
+      FEEDS[i].interval = JD.peds.interval * (PHONE ? 1.4 : 1);
+      if (/^Green walk/.test(SCENE.routes[i].name)) for (const p of FEEDS[i].paths) p.dogWalk = true;   // section 1b: dogs
+    }
   }
   setSeason(SEASON_ID || SEASON_Q || SEASONS[0].id);   // rebuild TRAFFIC from the thinned feeds (renderFrame's setSeason reuses FEEDS)
 }
+
+/* ---------- 1b. dogs on the green ----------
+   About half of the walkers on the green walk (the two feeds named "Green walk ...", tagged dogWalk above) have a small dog on a lead,
+   trotting beside them at the same pace. Who has one, its coat, which side it is on and how it wags are fixed by the walker's
+   serial number (the kit's simulation is deterministic), so every worker draws the same dog. The dog is drawn with the walker
+   as one part: the kit's figure, plus the dog before or after it, whichever is further from the camera. */
+const DOG_COATS = [['#c9a06a', '#8a6238'], ['#2e2a2c', '#171415'], ['#e8e0cf', '#bfb59d'], ['#8a5a3c', '#5a3822']];   // golden, black, cream, brown
+const hasDog = a => !!(a.path && a.path.dogWalk) && rnd(a.id * 4.7 + .3) < .5;
+const kitPedestrian = pedestrian;
+pedestrian = function (a, t) {
+  const part = kitPedestrian(a, t);
+  if (!hasDog(a)) return part;
+  const [x, y] = a.p, d = a.d, n = [-d[1], d[0]], h = a.tall, s = a.walked || 0;
+  const K = 1.3, side = rnd(a.id * 2.9 + .6) < .5 ? .72 : -.72,   // K: dogs are drawn 30% up on the sketch's size so they read at the walkers' scale
+     [coat, dark] = DOG_COATS[Math.floor(rnd(a.id * 8.3 + .2) * DOG_COATS.length) % DOG_COATS.length];
+  const cx = x + d[0] * .3 + n[0] * side, cy = y + d[1] * .3 + n[1] * side;
+  const at = (u, v, z) => [cx + (d[0] * u + n[0] * v) * K, cy + (d[1] * u + n[1] * v) * K, z * K];
+  const body = soft(coat), ear = soft(dark), bob = Math.abs(Math.cos(s * 3.4)) * .02, ph = s * 3.4;
+  const items = [], limb = (p, q, r, col) => items.push({ dep: depthOf([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]), svg: pfig([{ a: p, b: q, r: r * K, col }]) });
+  for (const [u, v, k] of [[.2, .07, 0], [.2, -.07, 1], [-.2, .07, 1], [-.2, -.07, 0]])   // a trot: the diagonal pairs swing together
+    limb(at(u, v, .3 + bob), at(u + Math.sin(ph + k * Math.PI) * .13, v, .02), .042, body.m);
+  limb(at(-.2, 0, .34 + bob), at(.17, 0, .34 + bob), .1, body.m);                                                  // body
+  limb(at(-.2, 0, .38 + bob), at(-.34, 0, .5 + Math.sin(s * 5) * .06), .028, body.m);                                // a wagging tail
+  limb(at(.17, 0, .36 + bob), at(.29, 0, .5 + bob), .062, body.m);                                                  // neck
+  limb(at(.33, 0, .48 + bob), at(.43, 0, .45 + bob), .04, body.d);                                                  // snout
+  for (const v of [.06, -.06]) limb(at(.3, v, .56 + bob), at(.27, v * 1.5, .48 + bob), .028, ear.m);                  // ears
+  const head = at(.32, 0, .5 + bob);
+  items.push({ dep: depthOf(head) + .01, svg: ball(head, .085 * K, body, .4) });
+  items.sort((p, q) => p.dep - q.dep);
+  const hand = [x + n[0] * (side > 0 ? .26 : -.26), y + n[1] * (side > 0 ? .26 : -.26), .8 * h + bob];
+  const lead = pstick(hand, at(.2, 0, .4 + bob), .01, '#a04a3c');
+  const dog = items.map(i => i.svg).join('') + lead;
+  const [sx, sy] = P(cx, cy, 0), rx = .27 * K * CAM_K, ry = .12 * K * CAM_K;
+  PED_SH += 'M' + f(sx - rx) + ' ' + f(sy) + 'a' + f(rx) + ' ' + f(ry) + ' 0 1 0 ' + f(2 * rx) + ' 0a' + f(rx) + ' ' + f(ry) + ' 0 1 0 ' + f(-2 * rx) + ' 0';
+  part.svg = depthOf([cx, cy, 0]) < depthOf([x, y, 0]) ? dog + part.svg : part.svg + dog;
+  part.fp = sq((x + cx) / 2 + d[0] * .1, (y + cy) / 2 + d[1] * .1, .8);
+  return part;
+};
 
 /* ---------- 2. the mini roundabout, painted into the ground layer ---------- */
 function jRoundabout() {
@@ -93,17 +134,18 @@ const PV_BLOCK = '#9a958a', PV_JOINT = '#837f76', PV_COURSE = '#a2634c', PV_KERB
 const PV_TILES = new Map();
 /* one seamless 8 x 8 cell tile of 90-degree herringbone: blocks of 2 x 1 cells, c px a cell */
 function pvTile(c, snow) {
-  const key = c + (snow ? 's' : ''), hit = PV_TILES.get(key); if (hit) return hit;
+  const night = !!SEASON.night, key = c + (snow ? 's' : '') + (night ? 'n' : ''), hit = PV_TILES.get(key); if (hit) return hit;
   const N = 8, S = N * c, cv = new OffscreenCanvas(S, S), g = cv.getContext('2d');
   const sn = x => snow ? mix(x, '#f6f8fb', .3) : x, base = sn(PV_BLOCK);
+  const dusk = x => night ? nightCol(x) : x;   // the tile has its own canvas, which the kit's night wrapper on the ground canvas does not reach
   const tones = [mix(base, '#ffffff', .1), base, mix(base, '#6b675e', .13), mix(base, '#c9a98a', .1)];
-  g.fillStyle = sn(PV_JOINT); g.fillRect(0, 0, S, S);
+  g.fillStyle = dusk(sn(PV_JOINT)); g.fillRect(0, 0, S, S);
   const j = Math.max(.7, c * .12);
   let k = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = (((x - y) % 4) + 4) % 4; if (d !== 0 && d !== 3) continue;
     const w = d === 0 ? 2 : 1, h = d === 0 ? 1 : 2;
-    g.fillStyle = tones[Math.floor(rnd(k++ * 2.37 + .3) * 4) % 4];
+    g.fillStyle = dusk(tones[Math.floor(rnd(k++ * 2.37 + .3) * 4) % 4]);
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) g.fillRect(x * c + ox + j / 2, y * c + oy + j / 2, w * c - j, h * c - j);
   }
   PV_TILES.set(key, cv); return cv;
@@ -172,39 +214,108 @@ if (BENCHES.length) {
   };
 }
 
-/* ---------- 3. cars ---------- */
-const J_MODELS = new Map();
+/* ---------- 3. cars ----------
+   At night every car shows two white headlights at the front and two red tail lights at the back (the kit's light
+   faces, recoloured with colours in LIT so the dusk wash leaves them bright, plus a small bright dot on each). A moving
+   car also throws a soft beam on the road ahead and a red glow behind; those are part of the car's own drawing, so they
+   move with it. Parked cars keep the dots without a beam or halo (side lights). Front is the heading, so a reversing car
+   shows its headlights on the side it is facing. */
+const J_MODELS = new Map(), J_HEAD = '#fff3c4', J_TAIL = '#ff5a44';
+const J_HEAD_MAT = { l: J_HEAD, m: J_HEAD, d: J_HEAD }, J_TAIL_MAT = { l: J_TAIL, m: J_TAIL, d: J_TAIL };
+LIT.add(J_TAIL);   // J_HEAD is already in the kit's LIT set
 function jModel(kind) {
   if (!J_MODELS.has(kind)) J_MODELS.set(kind, makeCar(kind, { plate: VEH.plate || '#f2f2ee', frontPlate: VEH.frontPlate || VEH.plate || '#f2f2ee' }));
   return J_MODELS.get(kind);
 }
+/* the car's ground footprint */
 function jBox(M, x, y, d) {
   const n = [-d[1], d[0]], hl = M.L / 2, hw = M.W / 2;
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + d[0] * hl * a + n[0] * hw * b, y + d[1] * hl * a + n[1] * hw * b]);
+  return [[-hl, -1], [hl, -1], [hl, 1], [-hl, 1]].map(([a, b]) => [x + d[0] * a + n[0] * hw * b, y + d[1] * a + n[1] * hw * b]);
 }
-const jSvg = (M, colour, x, y, d, v) => drawVehicle(M, { c: [x, y], d, z: 0, mats: { paint: soft(colour), tail: v < 1.2 ? V_BRAKE : V_TAIL }, w: .5 });   // brake lights while slow or stopped
+/* lamp dots on the lit faces; halo: a soft ring round each (moving cars) */
+function jLamps(kind, M, x, y, d, halo) {
+  const T = CAR_TYPES[kind], hw = M.W / 2, W = (u, v, z) => P(x + d[0] * u - d[1] * v, y + d[1] * u + d[0] * v, z);
+  const dot = (at, col) => { const [X, Y] = at; return (halo ? '<circle cx="' + f(X) + '" cy="' + f(Y) + '" r="' + f(.34 * CAM_K) + '" fill="' + col + '" opacity=".3"/>' : '') + '<circle cx="' + f(X) + '" cy="' + f(Y) + '" r="' + f(.1 * CAM_K) + '" fill="' + col + '"/>'; };
+  let g = '';
+  if (vis([d[0], d[1], 0])) for (const s of [1, -1]) g += dot(W(M.L / 2 + .01, s * (hw - .29), T.nose - .2), J_HEAD);
+  if (vis([-d[0], -d[1], 0])) for (const s of [1, -1]) g += dot(W(-M.L / 2 - .01, s * (hw - .24), T.tail - .28), J_TAIL);
+  return g;
+}
+/* the beam: a few stacked ellipses reaching `len` m in front of the nose, brightest next to the car */
+function jBeam(M, x, y, d, len = 7.5) {
+  const hl = M.L / 2, n = 7, a = .5;
+  let s = '';
+  for (let k = n; k >= 1; k--) {
+    const Lk = len * k / n, w = .8 + 1.5 * k / n, c = hl + Lk / 2;
+    const ring = Array.from({ length: 20 }, (_, i) => { const th = i * Math.PI / 10, u = c + Math.cos(th) * Lk / 2, v = Math.sin(th) * w; return [x + d[0] * u - d[1] * v, y + d[1] * u + d[0] * v]; });
+    s += '<g opacity="' + (a / n * 1.4).toFixed(3) + '">' + shape(atZ(ring, .03 + .001 * (n - k)), J_HEAD, 0) + '</g>';
+  }
+  return s;
+}
+const jGlow = (M, x, y, d) => lightPool(x - d[0] * (M.L / 2 + .5), y - d[1] * (M.L / 2 + .5), 1.5, J_TAIL, .4);   // the red glow behind
+function jSvg(kind, colour, x, y, d, v, lamps) {
+  const M = jModel(kind), night = !!SEASON.night, mats = { paint: soft(colour), tail: night ? J_TAIL_MAT : v < 1.2 ? V_BRAKE : V_TAIL };   // brake lights while slow or stopped
+  if (night) mats.head = J_HEAD_MAT;
+  return drawVehicle(M, { c: [x, y], d, z: 0, mats, w: .5 }) + (night && lamps ? jLamps(kind, M, x, y, d, lamps > 1) : '');
+}
 /* a car that stays put: painted once per camera (stamp) */
 function jStill(key, model, colour, x, y, h) {
   const M = jModel(model), d = [Math.cos(h), Math.sin(h)], fp = jBox(M, x, y, d);
   if (offView(fp, 0, M.H)) return null;
-  return { fp, h: M.H, svg: stamp(key, () => jSvg(M, colour, x, y, d, 5), fp, 0, M.H + .3) };
+  return { fp, h: M.H, svg: stamp(key, () => jSvg(model, colour, x, y, d, 5, 1), fp, 0, M.H + .3) };
 }
+/* a moving car: the car, and at night its beam and tail glow as two flat parts of their own, so they sort with the road, not with the car */
 function jMoving(model, colour, p) {
-  const M = jModel(model), d = [Math.cos(p.h), Math.sin(p.h)], fp = jBox(M, p.x, p.y, d);
-  if (offView(fp, 0, M.H)) return null;
-  const a = p.alpha;
-  return { fp, h: M.H, draw: () => { const s = jSvg(M, colour, p.x, p.y, d, p.v); return a < 1 ? '<g opacity="' + a.toFixed(2) + '">' + s + '</g>' : s; } };
+  const M = jModel(model), d = [Math.cos(p.h), Math.sin(p.h)], night = !!SEASON.night, fp = jBox(M, p.x, p.y, d);
+  const a = p.alpha, fade = s => a < 1 ? '<g opacity="' + a.toFixed(2) + '">' + s + '</g>' : s;
+  const out = [];
+  if (night) {
+    const hl = M.L / 2, ahead = [[hl, -2.4], [hl + 8, -2.4], [hl + 8, 2.4], [hl, 2.4]], behind = [[-hl - 2.3, -1.9], [-hl, -1.9], [-hl, 1.9], [-hl - 2.3, 1.9]];
+    const at = r => r.map(([u, v]) => [p.x + d[0] * u - d[1] * v, p.y + d[1] * u + d[0] * v]);
+    const bf = at(ahead), gf = at(behind);
+    if (!offView(bf, 0, .1)) out.push({ fp: bf, h: .1, draw: () => fade(jBeam(M, p.x, p.y, d)) });
+    if (!offView(gf, 0, .1)) out.push({ fp: gf, h: .1, draw: () => fade(jGlow(M, p.x, p.y, d)) });
+  }
+  if (!offView(fp, 0, M.H)) out.push({ fp, h: M.H, draw: () => fade(jSvg(model, colour, p.x, p.y, d, p.v, 2)) });
+  return out;
 }
+/* The owner's car (JD.owner) sits on its drive until the page says when it was clicked: the render message carries that
+   simulation time (`depart`, see source.ts), and the car's timetable starts then. With no click `start` stays at JD's
+   "never" value, so jPositionAt returns the parked pose. Same message, same pose, whichever worker draws the frame. */
+let J_DEPART = null, J_OWNER = null;
+function setOwnerDeparture(t) { J_DEPART = typeof t === 'number' && isFinite(t) ? t : null; }
 function journeyParts(t) {
   if (!JD) return [];
   const parts = [];
   for (const k of JD.parked) parts.push(jStill('jp' + k.id, k.model, k.colour, k.x, k.y, k.h));
-  for (const c of JD.cars) {
-    const p = jPositionAt(c, t, JD.bound);
-    if (p.state === 'away' || p.alpha < .03) continue;
-    parts.push(p.state === 'parked' ? jStill('jr' + c.id, c.model, c.colour, p.x, p.y, p.h) : jMoving(c.model, c.colour, p));
+  const add = (c, p) => {
+    if (p.state === 'away' || p.alpha < .03) return;
+    if (p.state === 'parked') parts.push(jStill('jr' + c.id, c.model, c.colour, p.x, p.y, p.h));
+    else parts.push(...jMoving(c.model, c.colour, p));
+  };
+  for (const c of JD.cars) add(c, jPositionAt(c, t, JD.bound));
+  J_OWNER = null;
+  if (JD.owner) {
+    const c = JD.owner;
+    J_OWNER = jPositionAt(J_DEPART === null ? c : { ...c, start: J_DEPART }, t, JD.bound);
+    add(c, J_OWNER);
   }
   return parts.filter(Boolean);
+}
+
+/* The click target: the outline of the owner's car on screen (canvas CSS pixels, like the lit house's), while it is parked
+   and in view; otherwise null. src/engine/source.ts adds it to the frame as `car`. */
+function jHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => { const h = []; for (const q of list) { while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } return h.slice(0, -1); };
+  return half(p).concat(half(p.slice().reverse()));
+}
+function ownerCarOutline() {
+  if (!JD || !JD.owner || !J_OWNER || J_OWNER.state !== 'parked' || !VIEW_BOX) return null;
+  const M = jModel(JD.owner.model), p = J_OWNER, fp = jBox(M, p.x, p.y, [Math.cos(p.h), Math.sin(p.h)]);
+  if (offView(fp, 0, M.H)) return null;
+  const kx = FIG_W / VIEW_BOX[0], ky = FIG_H / VIEW_BOX[1];
+  return jHull(fp.flatMap(q => [P(q[0], q[1], 0), P(q[0], q[1], M.H)])).map(([x, y]) => [Math.round(x * kx * 10) / 10, Math.round(y * ky * 10) / 10]);
 }
 
 /* ---------- 4. hawthorn blossom: white, not lilac ----------

@@ -62,7 +62,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 | `streets` | named centrelines: Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane, Butt Lane (`{name, p}`) |
 | `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the estimated `Green walk (estimated)` across the green. Driveway journeys are for the later agents. |
 | `furniture` | 26 street lamps `{k:'lamp', x, y}` (25 illustrative, see Street lamps, plus one hand-placed; any lamp stops the kit adding its own) and one large bench `{k:'bench-large', x, y, a}` in the roundabout green (`a` = the direction it faces, scene degrees; the kit's own `bench` is a fixed 1.6 m slab facing south, so `src/engine/journeys.js` section 2c draws this one, about 1.8 times the size, with its own depth sorting and shadow). Hand-placed items carry a `reason` in corrections.json and survive a re-run of `lamps.py` |
-| `centerlines` | prep's lane line (Butt Lane) and Aspen Lane's divider along its straight (added by `prepare.py`); `markings`, `pois`, `boats`, `sand`, `rails`: empty |
+| `centerlines` | prep's lane line (Butt Lane only; Aspen Lane has none); `markings`, `pois`, `boats`, `sand`, `rails`: empty |
 | `corrections` | provenance list of every correction applied, with `estimated` flags |
 
 ## Corrections (all in `tools/map/corrections.json`, each with a reason)
@@ -109,8 +109,8 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   Apple Tree Lane are herringbone block paving; Mulberry Lane, Butt Lane and Aspen Lane are tarmac. Aspen Lane's tarmac
   starts 3.5 m before the Maple Walk bend node, a flat cut across the carriageway just beyond the rounded corner (the
   `road_joins` disc, which stays paved), so the herringbone runs up to and round the bend with a clean edge. Aspen Lane
-  has a dashed white centre line like Butt Lane's, in `scene.centerlines`, from just after that corner (the kit starts its
-  first dash 3 m in) along the straight to the south-west bend; it stops before the bend and the north arm.
+  has no road markings (the owner asked for them to go); only Butt Lane keeps the kit's dashed centre line, in
+  `scene.centerlines`.
 - **Grass patches** (`lawns`, kind `verge`, all estimated): `walnut-junction` (the leftover patch between Mulberry Lane
   and Walnut Lane at the junction, as far as the first houses), `east-strip` (from the easternmost houses' rear
   boundaries, 95 m east of the origin beside Mulberry Lane and 87 m beside the Apple Tree Lane stub, to the plot edge)

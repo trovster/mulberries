@@ -18,8 +18,10 @@ import { housesPayload } from '../scene/houses.ts';
 export const dataBlock = (scene: unknown, config: unknown): string =>
   'const SCENE=' + JSON.stringify(scene) + ';\nconst CITY=' + JSON.stringify(config) + ';\nconst HOUSES=' + JSON.stringify(housesPayload()) + ';';
 
-/** `renderWithHome(m)` is `renderFrame(m)` plus `home`: the outline of the house whose lights a click toggles, in canvas CSS pixels (houses.js `homeLightsOutline`, if it exists), or null. */
-const withHome = 'function renderWithHome(m){const r=renderFrame(m);r.home=typeof homeLightsOutline==="function"?homeLightsOutline():null;return r}';
+/** `renderWithHome(m)` is `renderFrame(m)` plus `home` and `car`, each an outline in canvas CSS pixels or null: the house whose lights a click toggles (houses.js `homeLightsOutline`) and the owner's parked car, which a click sends off on a journey (journeys.js `ownerCarOutline`).
+ *  `m.depart` is the simulation time at which that car was clicked (or null). It is applied before the frame is drawn, so a frame stays a pure function of its message. */
+const withHome =
+  'function renderWithHome(m){setOwnerDeparture(m.depart);const r=renderFrame(m);r.home=typeof homeLightsOutline==="function"?homeLightsOutline():null;r.car=ownerCarOutline();return r}';
 
 /** The whole engine as one script. It defines `renderFrame(m)` and `renderWithHome(m)`. */
 export const engineSource = (scene: unknown, config: unknown): string =>

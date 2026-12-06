@@ -860,7 +860,11 @@ export interface JourneyBuild extends CityJourneys {
   homes: string[];
 }
 
-export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: VehicleConfig = vehicles): JourneyBuild {
+/** Seconds the owner's car waits (start) and cycle length (period) while nobody has clicked it: far longer than any journey, so it stays parked. */
+export const NEVER = -1e8;
+export const ONCE = 1e9;
+
+export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: VehicleConfig = vehicles, ownerHouse?: string): JourneyBuild {
   const w = makeWorld(scene);
   const bound = w.half;
   const kerb = kerbCars(w, drives, cfg);
@@ -868,6 +872,8 @@ export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: 
 
   /* homes: for each pool car the drive on its street at the given fraction along it */
   const used = new Set<string>();
+  const ownerDrive = ownerHouse ? drives.find((d) => d.houseId === ownerHouse) : undefined;
+  if (ownerDrive) used.add(ownerDrive.houseId);
   const homes: DrivewayLike[] = cfg.pool.map((pc) => {
     const pts = (w.scene.streets.find((s) => s.name === pc.street) as { p: Pt[] }).p;
     const row = drives
@@ -886,6 +892,11 @@ export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: 
   });
 
   const cars: JourneyCar[] = [...cfg.through.map((t) => buildThrough(ctx, t)), ...cfg.pool.map((pc, i) => buildResident(ctx, pc, homes[i]))];
+  let owner: JourneyCar | undefined;
+  if (ownerDrive) {
+    const o = cfg.owner;
+    owner = { ...buildResident(ctx, { ...o, street: '', at: 0 }, ownerDrive), start: NEVER, period: ONCE };
+  }
   const targets = [...cfg.through.map((_, i) => 40 + (i * cfg.cycle) / cfg.through.length / 2), ...cfg.pool.map((_, i) => 12 + (i * cfg.cycle) / cfg.pool.length)];
   for (const c of cars) {
     if (c.kind === 'resident' && c.legs[0].dur + c.away + c.legs[1].dur > cfg.cycle - 60) throw new Error(c.id + ' does not fit the cycle');
@@ -894,7 +905,7 @@ export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: 
 
   /* permanently parked cars on the other drives */
   const parked: ParkedCar[] = [...kerb];
-  const taken: Pt[] = cars.flatMap((c) => (c.spot ? [[c.spot.x, c.spot.y] as Pt] : []));
+  const taken: Pt[] = [...cars, ...(owner ? [owner] : [])].flatMap((c) => (c.spot ? [[c.spot.x, c.spot.y] as Pt] : []));
   for (const d of drives) {
     if (used.has(d.houseId)) continue;
     if (hash(d.houseId) >= cfg.parkedShare) continue;
@@ -919,6 +930,7 @@ export function buildJourneys(scene: JourneyScene, drives: DrivewayLike[], cfg: 
     bound,
     roundabout: roundaboutOf(w),
     cars,
+    ...(owner ? { owner } : {}),
     parked,
     peds: { routes: pedRoutes(scene, cfg), interval: cfg.peds.interval },
     homes: homes.map((h) => h.houseId),

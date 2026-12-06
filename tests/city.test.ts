@@ -161,14 +161,10 @@ test('block paving: Walnut, Maple and Apple Tree Lane from their ends to Mulberr
   assert.ok(inAny(bend, sc.pave), 'Maple Walk keeps its paving round the bend');
 });
 
-test('Aspen Lane has a centre line along its straight, from the Maple Walk bend; the western hedge is one unbroken run clear of every road', () => {
+test('Aspen Lane has no road markings (Butt Lane keeps its centre line); the western hedge is one unbroken run clear of every road', () => {
   const sc = real as unknown as { centerlines: { name: string; p: Pt[] }[]; streets: { name: string; p: Pt[] }[]; hedges: { id: string; p: Pt[] }[]; trees: [number, number, number, string][]; species: string[]; roads: Pt[][][] };
-  const line = sc.centerlines.find((l) => l.name === 'Aspen Lane')!;
-  assert.ok(line && line.p.length >= 3, 'no Aspen Lane centre line');
-  const aspen = sc.streets.find((s) => s.name === 'Aspen Lane')!.p, bend = aspen[aspen.length - 1];
-  assert.ok(Math.hypot(line.p[0][0] - bend[0], line.p[0][1] - bend[1]) < 5, 'the line starts just after the corner');
-  assert.ok(line.p.every((q) => inAny(q, sc.roads)), 'the centre line stays on the carriageway');
-  assert.ok(Math.min(...line.p.map((q) => q[0])) > aspen[2][0], 'it ends before the south-west bend');
+  assert.ok(!sc.centerlines.some((l) => l.name === 'Aspen Lane'), 'Aspen Lane has no centre line');
+  assert.ok(sc.centerlines.some((l) => l.name === 'Butt Lane'), 'Butt Lane keeps its centre line');
   const hedge = sc.trees.filter((t) => sc.species[t[2]] === 'Hedge' && t[0] < -75);
   const ys = hedge.map((t) => t[1]).sort((a, b) => a - b);
   assert.ok(ys[0] < -110 && ys[ys.length - 1] > -30, 'the hedge runs from the roundabout green to the south edge');

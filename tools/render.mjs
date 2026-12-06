@@ -10,7 +10,7 @@
 //   --night            shoot at night (the Night option; lamps lit)
 //   --yaw/--pitch N    free camera angles for the shot (switches to a free view)
 //   --zoom K           multiply the view's own zoom by K
-//   --x/--y N          centre the camera on this point (scene metres), for close-ups
+//   --x/--y/--z N      centre the camera on this point (scene metres; z is the look-at height), for close-ups
 //   --time T           fixed simulation time in seconds (default 0): frames are deterministic
 //   --size WxH         viewport (default 1440x900; under 700 wide is emulated as a phone)
 //   --out DIR          where PNGs go (default shots/, ignored by Git)
@@ -38,7 +38,7 @@ const [W, H] = (opt('size') || '1440x900').split('x').map(Number);
 const seasons = list('season', '');
 const views = list('view', 'cine');
 const num = (k) => (opt(k) !== null ? Number(opt(k)) : null);
-const [yaw, pitch, zoom, time, cx, cy] = [num('yaw'), num('pitch'), num('zoom'), num('time') ?? 0, num('x'), num('y')];
+const [yaw, pitch, zoom, time, cx, cy, cz] = [num('yaw'), num('pitch'), num('zoom'), num('time') ?? 0, num('x'), num('y'), num('z')];
 const reduced = flag('reduced-motion');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(out, { recursive: true });
@@ -165,8 +165,8 @@ if (ready) {
     if (flag('night')) await ev(`__pocket.setNight(true)`);
     for (const v of views) {
       await ev(`__pocket.setView(${JSON.stringify(v)},{snap:true});__pocket.setPlay(false)`);
-      if (yaw !== null || pitch !== null || zoom !== null || cx !== null || cy !== null) {
-        await ev(`(()=>{const c=__pocket.state.camera;__pocket.setCamera({${yaw !== null ? `yaw:${yaw},` : ''}${pitch !== null ? `pitch:${pitch},` : ''}${cx !== null ? `x:${cx},` : ''}${cy !== null ? `y:${cy},` : ''}${zoom !== null ? `zoom:c.zoom*${zoom}` : ''}})})()`);
+      if (yaw !== null || pitch !== null || zoom !== null || cx !== null || cy !== null || cz !== null) {
+        await ev(`(()=>{const c=__pocket.state.camera;__pocket.setCamera({${yaw !== null ? `yaw:${yaw},` : ''}${pitch !== null ? `pitch:${pitch},` : ''}${cx !== null ? `x:${cx},` : ''}${cy !== null ? `y:${cy},` : ''}${cz !== null ? `z:${cz},` : ''}${zoom !== null ? `zoom:c.zoom*${zoom}` : ''}})})()`);
       }
       await ev(`__pocket.setTime(${time})`);
       await sleep(150);
