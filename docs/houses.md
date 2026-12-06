@@ -24,9 +24,29 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
    level with or behind the middle of the house (the rear half), beside the house when there is room and behind it
    otherwise, a drive and a clear car space at the door, no overlap with footways, roads or other garages. Positions are
    estimated, not surveyed. `TURNS` in `plots.ts` re-fronts two houses (plot-04 and plot-69) to match their neighbours.
+   `FIXED` in `garages.mjs` pins the few placed by hand (plot-04's gp1 in the open space beside the Mulberry Lane lamp, with
+   its door along the house towards the lane; gp3 and gm6 as before), so re-running the script moves nothing else.
 5. **Drives.** An A* route over a 0.5 m clearance grid joins the car's parking place (garage forecourt, side strip or
    front hardstanding) to the carriageway edge. Each drive has one or two parking spots, an `entry` on the road
    edge, and a block-paved ribbon that is added to `SCENE.paths` when `houses.js` loads.
+6. **Gardens and fences** (`src/scene/houses/gardens.ts`, once, deterministic). The private land is cut into one plot per
+   dwelling on a 0.25 m raster, and the plots give both the lawns and the fences, so a boundary can only be fenced once:
+   - *Search rectangle.* Each house gets a rectangle in its group frame: sideways to the next building (at most 7 m), footway or
+     3.5 m of open land (a garage on one side ends the plot just beyond it), back to the building behind or the footway (at most
+     18 m, else 8 m of open land, ending on one line along the row), forward to the street. A shared garage belongs to its first owner.
+   - *Labels.* Every cell inside one or more rectangles, not under a road, footway, water or public green, goes to the plot whose house
+     or garage is nearest (Euclid), so gardens that back onto each other meet on the midline. Land that a road or footway has cut off from
+     its house is dropped; strips of open land up to 7 m between two plots are shared out, and slivers up to 0.75 m wide are absorbed,
+     so there is no bare ground inside a fence and no two fences round a sliver.
+   - *Lawn.* A plot's cells minus the street and the drives (front gardens included), traced into outlines and straightened to 0.2 m.
+   - *Fence.* Every cell edge between two different plots, or between a plot and open land, a road or a footway (kept 0.25 m clear),
+     becomes fence, once, except: in front of the house's front wall (front gardens stay open-plan; `HOUSE_LINE_FENCES` lets
+     plot-03's run on to the road from its garage), within 0.25 m of a drive, on a wall, and beside or in front of a garage (the side
+     fence starts at the garage's rear wall: the plot-14/plot-15 pair's shared garage gm8). The remaining edges are chained,
+     the chains split where three or more areas meet (corners and T-junctions are shared vertices), straightened to 0.4 m with
+     Douglas-Peucker, a free end within 0.8 m of a wall runs on to meet it, anything left lying on a building, drive or footway is cut
+     out, and the result is cut into panels of at most 2.4 m. `tests/houses.test.ts` checks that no two panels overlap or cross,
+     that every house has a lawn, and that no fence lies on a building, drive or street.
 
 ## Verified and inferred
 
@@ -54,15 +74,13 @@ Residents, house numbers, the home pin and the business on the aerial are not ma
   parts are ordered with `planOrder`; draws only at draw time so SEASON and snow apply.
 - `buildGarage` - single-bay garage with up-and-over door, gable to the front.
 - Drives - `HOUSES.driveways` polygons appended to `SCENE.paths` (block paving).
-- Lawns - `HOUSES.gardens.lawns` pushed into `SCENE.lawns` before `city.js` runs, so drives, paths and roads paint over them.
-  `src/scene/houses/gardens.ts` rasterises the plot (0.125 m), finds each house's back garden up to the fences and its front
-  garden up to the footway, and drops drives, paths, garages and walls. The free cells are traced into outlines and straightened
-  to within 0.14 m, so a garden is a few rings rather than a staircase of rectangles (the ground pass clips to every lawn each frame).
+- Lawns - `HOUSES.gardens.lawns` pushed into `SCENE.lawns` before `city.js` runs, so drives, paths and roads paint over them
+  (the ground pass clips to every lawn each frame). One entry per plot, each a few even-odd rings.
 - `buildFences` - brown close-board fences (about 1.8 m, panels and posts; panel joints and posts only when UPX < 0.3 and 0.45, the grain when UPX < 0.22, as one path per face) from
-  `gardens.fences`: side boundaries on the midline between neighbouring side walls, rear boundaries where gardens meet back
-  to back, the estate's south edge, and one along the house line of plot-03 from its garage to the road. Fronts stay open;
-  nothing crosses a drive, garage, road or footway. The data is cut into panels of at most 2.4 m; the engine draws up to 8 end-to-end collinear panels as one part,
-  because stamping and sorting a part costs more than drawing its quads (738 panels are 193 parts).
+  `gardens.fences` (method above): one fence on every boundary between two gardens, the rear and side boundaries of the estate,
+  and plot-03's along its house line. Fronts stay open; nothing crosses a drive, garage, road or footway. The data is cut into panels of
+  at most 2.4 m; the engine draws up to 8 end-to-end collinear panels as one part, because stamping and sorting a part costs more
+  than drawing its quads (608 panels are 223 parts).
 - House lights - `SEASON.night` lights the windows of a deterministic third of the houses (the kit's never-dimmed `LIT`
   colours). `HOUSES.lightHouse` (plot-14, the western half of the pair at the south end of Maple Walk) is lit exactly when `SEASON.homeLights` is set, by day or night.
   `homeLightsOutline()` returns its screen hull (CSS px relative to the canvas) or null.

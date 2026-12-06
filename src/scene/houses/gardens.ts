@@ -1,10 +1,18 @@
-/* Gardens: a plot for every house (side boundaries on the midline between neighbouring walls, rear boundaries on the midline
-   where gardens meet back to back), the lawns that fill front and back gardens, and the close-board fences on the side and rear
-   boundaries. Front gardens stay open-plan, so fences start just behind the front wall. Pure and deterministic; the worker engine
-   (src/engine/houses.js) draws what this returns. Lawns are cut around drives, roads and footways; fences are cut out of every
-   drive, garage, house, road and footway (and kept 0.25 m clear of them), so none crosses one. */
+/* Gardens: the private land of the estate is cut into one plot per house (and its garage) once, on a 0.25 m raster, and the plots
+   give the lawns and the fences.
+
+   1. Each house gets a search rectangle in its group frame (side and rear reach to the neighbouring building, footway or road, or a
+      few metres of open land; front garden out to the street). Every cell inside one or more rectangles, not under a road, footway,
+      water or public green, belongs to the plot whose house or garage is nearest: so back-to-back gardens meet on the midline, and
+      two gardens never overlap.
+   2. Lawn = the cells of a plot, cut around drives and the street, traced into outlines (holes included) and straightened.
+   3. Fence = every boundary between two plots, and between a plot and open land, a road or a footway (0.25 m clear of it): each
+      boundary exactly once, behind the front building line only (front gardens stay open-plan), not beside a garage (the fence
+      starts at the garage's rear wall) and not within 0.25 m of a drive. The boundaries are chains of cell edges, split where three
+      or more areas meet (T-junctions and corners are shared vertices), straightened with Douglas-Peucker and cut into panels.
+   Pure and deterministic; the worker engine (src/engine/houses.js) draws what this returns. */
 import type { Driveway, Frame, Garage, Gardens, Group, House, Pt } from './types.ts';
-import { add, dot, inRings, inside, ribbon, sub } from './geometry.ts';
+import { add, dot, inRings, inside, ribbon, sub, unit } from './geometry.ts';
 
 export interface Ground {
   half: number;
@@ -17,8 +25,10 @@ export interface Ground {
 /** Plot of the house where the fence runs on from the garage out to the road along the house line (the angled house by the roundabout). */
 export const HOUSE_LINE_FENCES = ['plot-03'];
 
-const CELL = 0.125;
+const CELL = 0.125;   // the Mask raster
+const G = 0.25;       // the plot raster
 const PANEL = 2.4;
+const FRONT_MARGIN = 1;   // fences start this far behind the front wall
 
 /** A square raster of 0.125 m cells over the plot, filled from polygons (even-odd scanlines) and optionally grown. */
 class Mask {
@@ -54,7 +64,10 @@ class Mask {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (t[j * n + i]) for (let k = Math.max(0, j - cells); k <= Math.min(n - 1, j + cells); k++) a[k * n + i] = 1;
   }
   at(p: Pt): boolean {
-    const i = this.ix(p[0]), j = this.ix(p[1]);
+    return this.atXY(p[0], p[1]);
+  }
+  atXY(x: number, y: number): boolean {
+    const i = this.ix(x), j = this.ix(y);
     return i < 0 || j < 0 || i >= this.n || j >= this.n || this.a[j * this.n + i] === 1;
   }
 }
@@ -86,26 +99,34 @@ function traceCells(c: Uint8Array, sN: number, dN: number): [number, number][][]
   return loops;
 }
 
-/** Douglas-Peucker on a closed ring (split at the point farthest from the first), dropping points within `eps` of the chord. */
+/** Douglas-Peucker on an open polyline: the end points stay, points within `eps` of the chord go. */
+function straighten(pts: Pt[], eps: number): Pt[] {
+  const a = pts[0], b = pts[pts.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let k = 0, dmax = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], d = L > 1e-9 ? Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L : Math.hypot(p[0] - a[0], p[1] - a[1]);
+    if (d > dmax) { dmax = d; k = i; }
+  }
+  return dmax > eps ? [...straighten(pts.slice(0, k + 1), eps).slice(0, -1), ...straighten(pts.slice(k), eps)] : [a, b];
+}
+
+/** The same on a closed ring (split at the point farthest from the first). */
 function simplify(ring: Pt[], eps: number): Pt[] {
-  const open = (pts: Pt[]): Pt[] => {
-    const a = pts[0], b = pts[pts.length - 1];
-    let k = 0, dmax = 0;
-    for (let i = 1; i < pts.length - 1; i++) {
-      const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
-      if (d > dmax) { dmax = d; k = i; }
-    }
-    return dmax > eps ? [...open(pts.slice(0, k + 1)).slice(0, -1), ...open(pts.slice(k))] : [a, b];
-  };
   if (ring.length < 4) return ring;
   let f = 0;
   for (let i = 1; i < ring.length; i++) if (Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]) > Math.hypot(ring[f][0] - ring[0][0], ring[f][1] - ring[0][1])) f = i;
-  return [...open(ring.slice(0, f + 1)).slice(0, -1), ...open([...ring.slice(f), ring[0]]).slice(0, -1)];
+  return [...straighten(ring.slice(0, f + 1), eps).slice(0, -1), ...straighten([...ring.slice(f), ring[0]], eps).slice(0, -1)];
 }
 
 const at = (F: Frame, s: number, d: number): Pt => [F.origin[0] + F.along[0] * s - F.front[0] * d, F.origin[1] + F.along[1] * s - F.front[1] * d];
 const ringOf = (F: Frame, s0: number, s1: number, d0: number, d1: number): Pt[] => [at(F, s0, d0), at(F, s1, d0), at(F, s1, d1), at(F, s0, d1)];
 const asPolys = (l: { r: Pt[][] | Pt[] }): Pt[][] => (Array.isArray(l.r[0][0]) ? (l.r as Pt[][]) : [l.r as Pt[]]);
+/** A point in a frame: s along the front, d back from the front wall. */
+const loc = (F: Frame, p: Pt): Pt => { const v = sub(p, F.origin); return [dot(v, F.along), -dot(v, F.front)]; };
+
+/** A building rectangle in its frame, owned by plot `plot` (0-based). */
+interface Part { F: Frame; s0: number; s1: number; d0: number; d1: number; plot: number; garage: Garage | null; box: number[] }
+const rectDist = (P: Part, p: Pt): number => { const [s, d] = loc(P.F, p); return Math.hypot(Math.max(P.s0 - s, 0, s - P.s1), Math.max(P.d0 - d, 0, d - P.d1)); };
 
 export function buildGardens(ground: Ground, houses: House[], groups: Group[], garages: Garage[], driveways: Driveway[]): Gardens {
   const grp = new Map(groups.map((g) => [g.id, g]));
@@ -114,23 +135,20 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   const inBox = (q: Pt, b: number[]): boolean => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3];
 
   /* every house unit and garage as a ring, with who owns it */
-  const unitRing = new Map<string, Pt[]>();
   const blds: { ring: Pt[]; box: number[]; owners: string[]; garage: boolean }[] = [];
   for (const h of houses) {
-    const G = grp.get(h.group)!, r = ringOf(G.frame, h.unit.s0, h.unit.s1, 0, G.frame.depth);
-    unitRing.set(h.id, r);
+    const F = grp.get(h.group)!.frame, r = ringOf(F, h.unit.s0, h.unit.s1, 0, F.depth);
     blds.push({ ring: r, box: bbox(r), owners: [h.id], garage: false });
   }
   for (const g of garages) {
     const r = ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth);
     blds.push({ ring: r, box: bbox(r), owners: g.owners, garage: true });
   }
-  const solidBox = solid.map((p) => bbox(p.flat()));
-  const streetBoxes = solid.map((p, i) => ({ p, b: solidBox[i] }));
+  const streetBoxes = solid.map((p) => ({ p, b: bbox(p.flat()) }));
 
   /** Distance along a ray to the first foreign building (kind 'b') or road, footway, water or green (kind 'p'). */
   const cast = (p: Pt, dir: Pt, mine: (o: { owners: string[]; garage: boolean }) => boolean, max = 14): { g: number; kind: 'b' | 'p' | null } => {
-    for (let t = 0.25; t <= max; t += 0.25) {
+    for (let t = 0.25; t <= max; t += t < 6 ? 0.25 : 0.5) {
       const q = add(p, dir, t);
       for (const o of blds) if (!mine(o) && inBox(q, o.box) && inside(q, o.ring)) return { g: t, kind: 'b' };
       for (const s of streetBoxes) if (inBox(q, s.b) && inRings(q, s.p)) return { g: t, kind: 'p' };
@@ -138,82 +156,44 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     return { g: Infinity, kind: null };
   };
 
-  /* what grass must avoid, and what a fence must keep clear of */
-  const lawnCut = new Mask(ground.half), fenceCut = new Mask(ground.half);
-  for (const p of solid) { lawnCut.fill(p); fenceCut.fill(p); }
-  for (const d of driveways) { lawnCut.fill([ribbon(d.path, 2.2)]); fenceCut.fill([d.polygon]); }
-  for (const o of blds) fenceCut.fill([o.ring]);
-  fenceCut.grow(2);
-
-  const lawns: Pt[][][] = [];
-  const raw: [Pt, Pt][] = [];
-  const keep: [Pt, Pt][] = [];
-  const dupe = (a: Pt, b: Pt): boolean => {
-    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u = sub(b, a), l = Math.hypot(u[0], u[1]) || 1;
-    return keep.some(([c, e]) => {
-      const mc: Pt = [(c[0] + e[0]) / 2, (c[1] + e[1]) / 2], v = sub(e, c), lv = Math.hypot(v[0], v[1]) || 1;
-      return Math.hypot(m[0] - mc[0], m[1] - mc[1]) < 0.45 && Math.abs(u[0] * v[1] - u[1] * v[0]) / (l * lv) < 0.2;
-    });
-  };
-  /** A straight boundary: free stretches become panels of at most 2.4 m, minus anything already fenced there. */
-  const fence = (a: Pt, b: Pt): void => {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 0.25)), dir: Pt = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-    let from = -1;
-    const flush = (to: number): void => {
-      if (from < 0) return;
-      const len = ((to - from) * L) / n;
-      if (len >= 0.7) {
-        const k = Math.ceil(len / PANEL);
-        for (let i = 0; i < k; i++) {
-          const p = add(a, dir, (from * L) / n + (len * i) / k), q = add(a, dir, (from * L) / n + (len * (i + 1)) / k);
-          if (!dupe(p, q)) { keep.push([p, q]); raw.push([p, q]); }
-        }
-      }
-      from = -1;
-    };
-    for (let i = 0; i <= n; i++) {
-      const free = !fenceCut.at(add(a, dir, (L * i) / n));
-      if (free && from < 0) from = i;
-      else if (!free) flush(i - 1);
-    }
-    flush(n);
-  };
-
   const mineOf = (h: House) => (o: { owners: string[]; garage: boolean }): boolean => o.owners.includes(h.id) || (!o.garage && grp.get(h.group)!.members.includes(o.owners[0]));
 
-  /* pass 1: the plot of every house, as extents in its group frame */
-  interface Plot { h: House; F: Frame; D: number; pL: number; pR: number; dB: number; sb: number; open: boolean; party: { l: boolean; r: boolean }; own: Garage[]; gSide: number }
+  /* pass 1: the search rectangle of every house, as extents in its group frame (s: side to side, d: back from the front wall, -sb the street) */
+  interface Plot { h: House; F: Frame; D: number; pL: number; pR: number; dB: number; sb: number; open: boolean; own: Garage[]; gSide: number }
   const plots: Plot[] = [];
+  const parts: Part[] = [];
   for (const h of houses) {
-    const G = grp.get(h.group)!, F = G.frame, W = F.width, D = F.depth, u = h.unit;
-    const own = garages.filter((g) => g.owners.includes(h.id));
-    const proj = (p: Pt): Pt => { const v = sub(p, F.origin); return [dot(v, F.along), -dot(v, F.front)]; };
-    const gp = own.flatMap((g) => ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map(proj));
+    const F = grp.get(h.group)!.frame, D = F.depth, u = h.unit;
+    const own = garages.filter((g) => g.owners[0] === h.id);   // a shared garage belongs to the first owner's plot
+    const gp = own.flatMap((g) => ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((p) => loc(F, p)));
     const sLo = Math.min(u.s0, ...gp.map((p) => p[0])), sHi = Math.max(u.s1, ...gp.map((p) => p[0])), dRear = Math.max(D, ...gp.map((p) => p[1]));
     const mine = mineOf(h);
-    const side = (from: number, dir: 1 | -1): number => {   // distance from the wall to the boundary
+    const side = (from: number, dir: 1 | -1): number => {   // reach from the wall to the neighbouring building or footway
       let g = Infinity, kind: 'b' | 'p' | null = null;
       for (const k of [0.25, 0.5, 0.75]) {
         const r = cast(at(F, from, D * k), [F.along[0] * dir, F.along[1] * dir], mine);
         if (r.g < g) { g = r.g; kind = r.kind; }
       }
-      return kind === 'b' ? Math.min(g / 2, 6) : kind === 'p' ? Math.max(0.6, Math.min(g - 0.5, 3.5)) : 3.5;
+      return kind === 'b' ? Math.min(g, 7) : kind === 'p' ? Math.max(0.6, Math.min(g + 0.3, 3.5)) : 3.5;
     };
-    const party = { l: u.s0 > 0.05, r: u.s1 < W - 0.05 };
-    const pL = party.l ? u.s0 : sLo - side(sLo, -1), pR = party.r ? u.s1 : sHi + side(sHi, 1);
-    let dB = Math.max(D + 8, dRear + 2.5), open = true;
-    {
-      let g = Infinity, kind: 'b' | 'p' | null = null;
-      for (const s of [pL + 0.5, (pL + pR) / 2, pR - 0.5]) {
-        const r = cast(at(F, s, dRear), [-F.front[0], -F.front[1]], mine, 18);
-        if (r.g < g) { g = r.g; kind = r.kind; }
-      }
-      if (kind === 'b') { dB = dRear + Math.min(g / 2, 8); open = false; }
-      else if (kind === 'p') { dB = dRear + Math.max(1.2, g - 0.5); open = false; }
+    const party = { l: u.s0 > 0.05, r: u.s1 < F.width - 0.05 };
+    // a garage stands on the boundary: the plot ends just beyond it on that side
+    const pL = party.l ? u.s0 : sLo - (sLo < u.s0 - 0.5 ? 0.6 : side(sLo, -1)), pR = party.r ? u.s1 : sHi + (sHi > u.s1 + 0.5 ? 0.6 : side(sHi, 1));
+    // rear reach: the most any of three rays finds (the building or footway behind, where the Voronoi cut or the footway ends the plot), or 8 m of open land
+    let dB = dRear + 2.5, open = false;
+    for (const s of [pL + 0.5, (pL + pR) / 2, pR - 0.5]) {
+      const r = cast(at(F, s, dRear), [-F.front[0], -F.front[1]], mine, 32);
+      if (r.kind === 'b') dB = Math.max(dB, dRear + r.g);
+      else if (r.kind === 'p' && r.g <= 18) dB = Math.max(dB, dRear + r.g + 0.3);
+      else open = true;
     }
+    if (open) dB = Math.max(dB, D + 8);
     const front = cast(at(F, (u.s0 + u.s1) / 2, 0), F.front, () => true, 25);
-    const gSide = own.length ? own.map((g) => proj(g.frame.origin)[0]).reduce((a, b) => a + b, 0) / own.length : 0;
-    plots.push({ h, F, D, pL, pR, dB, sb: front.kind === 'p' ? front.g - 0.1 : 6, open, party, own, gSide });
+    const gSide = own.length ? own.map((g) => loc(F, g.frame.origin)[0]).reduce((a, b) => a + b, 0) / own.length : 0;
+    plots.push({ h, F, D, pL, pR, dB, sb: front.kind === 'p' ? front.g + 0.3 : 6, open, own, gSide });
+    const idx = plots.length - 1, box = (r: Pt[]): number[] => bbox(r);
+    parts.push({ F, s0: u.s0, s1: u.s1, d0: 0, d1: D, plot: idx, garage: null, box: box(ringOf(F, u.s0, u.s1, 0, D)) });
+    for (const g of own) parts.push({ F: g.frame, s0: 0, s1: g.frame.width, d0: 0, d1: g.frame.depth, plot: idx, garage: g, box: box(ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth)) });
   }
 
   /* pass 2: gardens that end in open land end on one line along their row (the estate's south and east edges are continuous) */
@@ -226,50 +206,177 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     const R = row[0].F, mid = (p: Plot): Pt => at(p.F, (p.pL + p.pR) / 2, p.dB);
     const deep = Math.max(...row.map((p) => -dot(sub(mid(p), R.origin), R.front)));
     for (const p of row) {
-      // move the plot's rear boundary to the shared line (measured along the row's front axis from the row's first house)
       const m = mid(p), shift = deep + dot(sub(m, R.origin), R.front);
       p.dB += shift / Math.max(0.5, Math.abs(dot(p.F.front, R.front)));
     }
   }
 
-  /* pass 3: lawns and fences */
-  for (const pl of plots) {
-    const { h, F, D, pL, pR, dB, sb, party, own, gSide } = pl, u = h.unit;
-    /* lawn: the plot rectangle (front garden to rear boundary) in cells of 0.25 m, minus what the cut mask holds. Rows with the same run stack into one rectangle;
-       the rectangles' cells are then traced into outlines (holes included) and straightened to within 0.14 m, so a garden is a few rings, not a staircase of rectangles */
-    const sN = Math.round((pR - pL) / 0.25), dN = Math.round((dB + sb) / 0.25);
-    const cells = new Uint8Array(Math.max(0, sN * dN));
-    let open = new Map<string, { i0: number; i1: number; j0: number }>();
-    const rect = (r: { i0: number; i1: number; j0: number }, j1: number): void => {
-      const q = ringOf(F, pL + r.i0 * 0.25, pL + (r.i1 + 1) * 0.25, -sb + r.j0 * 0.25, -sb + j1 * 0.25);
-      const c: Pt = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
-      if (!driveways.some((d) => inside(c, d.polygon))) for (let j = r.j0; j < j1; j++) cells.fill(1, j * sN + r.i0, j * sN + r.i1 + 1);   // slivers that the narrower cut leaves under a drive's edge are dropped
+  /* what grass must avoid, what a fence must keep 0.25 m clear of */
+  const solidM = new Mask(ground.half), lawnCut = new Mask(ground.half), driveM = new Mask(ground.half), nearSolid = new Mask(ground.half);
+  for (const p of solid) solidM.fill(p);
+  lawnCut.a.set(solidM.a);
+  nearSolid.a.set(solidM.a);
+  for (const d of driveways) { lawnCut.fill([ribbon(d.path, 2.2)]); driveM.fill([d.polygon]); }
+  nearSolid.grow(2);
+  const driveBoxes = driveways.map((d) => ({ d, b: bbox(d.polygon).map((v, i) => v + (i < 2 ? -0.3 : 0.3)) }));
+  const nearDrive = (p: Pt): boolean => driveBoxes.some(({ d, b }) => inBox(p, b) && (inside(p, d.polygon) || polyDist(p, d.polygon) < 0.3));
+  const polyDist = (p: Pt, r: Pt[]): number => {
+    let m = Infinity;
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length], v = sub(b, a), w = sub(p, a), t = Math.max(0, Math.min(1, dot(w, v) / (dot(v, v) || 1)));
+      m = Math.min(m, Math.hypot(p[0] - a[0] - v[0] * t, p[1] - a[1] - v[1] * t));
+    }
+    return m;
+  };
+
+  /* pass 3: label the raster: each cell inside any search rectangle goes to the plot with the nearest building */
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const rects = plots.map((p) => ringOf(p.F, p.pL, p.pR, -p.sb, p.dB));
+  for (const r of rects) for (const q of r) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+  x0 = Math.floor(x0 / G) * G - G; y0 = Math.floor(y0 / G) * G - G;
+  const W = Math.ceil((x1 - x0) / G) + 2, H = Math.ceil((y1 - y0) / G) + 2;
+  const lab = new Int16Array(W * H), best = new Float32Array(W * H).fill(Infinity), bld = new Uint8Array(W * H);
+  const centre = (i: number, j: number): Pt => [x0 + (i + 0.5) * G, y0 + (j + 0.5) * G];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (solidM.atXY(x0 + (i + 0.5) * G, y0 + (j + 0.5) * G)) lab[j * W + i] = -1;
+  plots.forEach((pl, k) => {
+    const b = bbox(rects[k]), mine = parts.filter((P) => P.plot === k);
+    for (let j = Math.max(0, Math.floor((b[1] - y0) / G)); j <= Math.min(H - 1, Math.ceil((b[3] - y0) / G)); j++) for (let i = Math.max(0, Math.floor((b[0] - x0) / G)); i <= Math.min(W - 1, Math.ceil((b[2] - x0) / G)); i++) {
+      const c = centre(i, j), n = j * W + i;
+      if (lab[n] < 0) continue;
+      const [s, d] = loc(pl.F, c);
+      if (s < pl.pL || s > pl.pR || d < -pl.sb || d > pl.dB) continue;
+      let dist = Infinity;
+      for (const P of mine) dist = Math.min(dist, rectDist(P, c));
+      if (dist === 0) bld[n] = 1;
+      if (dist < best[n]) { best[n] = dist; lab[n] = k + 1; }
+    }
+  });
+
+  /* land cut off from its house by a road or footway is nobody's: keep only the cells joined to a building cell of the same plot */
+  {
+    const seen = new Uint8Array(W * H), todo: number[] = [];
+    for (let n = 0; n < W * H; n++) if (bld[n] && lab[n] > 0) { seen[n] = 1; todo.push(n); }
+    while (todo.length) {
+      const n = todo.pop()!, i = n % W, j = (n - i) / W;
+      for (const m of [i > 0 ? n - 1 : -1, i < W - 1 ? n + 1 : -1, j > 0 ? n - W : -1, j < H - 1 ? n + W : -1]) if (m >= 0 && !seen[m] && lab[m] === lab[n]) { seen[m] = 1; todo.push(m); }
+    }
+    for (let n = 0; n < W * H; n++) if (lab[n] > 0 && !seen[n]) lab[n] = 0;
+  }
+
+  /* thin strips (3 cells or less) of one area inside another, and strips of open land up to 7 m across between two plots, are
+     absorbed or shared out, so no double fence stands round a sliver or bare ground */
+  {
+    const SLIVER = 3, RUN = 28;
+    const sweep = (len: number, other: number, idx: (a: number, b: number) => number, gap: boolean): void => {
+      const fill: [number, number][] = [];
+      for (let b = 0; b < other; b++) for (let a = 0; a < len; a++) {
+        const x = lab[idx(a, b)];
+        let e = a;
+        while (e < len && lab[idx(e, b)] === x) e++;
+        const l = a > 0 ? lab[idx(a - 1, b)] : -1, r = e < len ? lab[idx(e, b)] : -1, w = e - a;
+        if (!gap && x > 0 && l >= 0 && r >= 0 && w <= SLIVER) for (let k = a; k < e; k++) fill.push([idx(k, b), l > 0 ? l : r]);
+        else if (gap && x === 0 && l > 0 && r > 0 && w <= RUN) for (let k = a; k < e; k++) fill.push([idx(k, b), k - a < w / 2 ? l : r]);
+        a = e - 1;
+      }
+      for (const [n, l] of fill) if (!bld[n]) lab[n] = l;
     };
-    for (let j = 0; j <= dN; j++) {
-      const next = new Map<string, { i0: number; i1: number; j0: number }>();
-      if (j < dN) {
-        let i0 = -1;
-        for (let i = 0; i <= sN; i++) {
-          const free = i < sN && !lawnCut.at(at(F, pL + (i + 0.5) * 0.25, -sb + (j + 0.5) * 0.25));
-          if (free && i0 < 0) i0 = i;
-          if (!free && i0 >= 0) {
-            const key = i0 + ':' + (i - 1), prev = open.get(key);
-            next.set(key, prev ?? { i0, i1: i - 1, j0: j });
-            i0 = -1;
-          }
+    for (const gap of [true, false, false]) {
+      sweep(W, H, (a, b) => b * W + a, gap);
+      sweep(H, W, (a, b) => a * W + b, gap);
+    }
+  }
+
+  /* lawns: a plot's cells, minus the street and the drives */
+  const lawns: Pt[][][] = [];
+  plots.forEach((pl, k) => {
+    const b = bbox(rects[k]);
+    const i0 = Math.max(0, Math.floor((b[0] - x0) / G)), i1 = Math.min(W - 1, Math.ceil((b[2] - x0) / G)), j0 = Math.max(0, Math.floor((b[1] - y0) / G)), j1 = Math.min(H - 1, Math.ceil((b[3] - y0) / G));
+    const sN = i1 - i0 + 1, dN = j1 - j0 + 1, cells = new Uint8Array(sN * dN);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (lab[j * W + i] !== k + 1) continue;
+      const c = centre(i, j);
+      if (!lawnCut.at(c) && !driveM.at(c)) cells[(j - j0) * sN + i - i0] = 1;
+    }
+    const rings = traceCells(cells, sN, dN).map((l) => simplify(l.map(([i, j]) => [x0 + (i0 + i) * G, y0 + (j0 + j) * G] as Pt), 0.2));
+    if (rings.length) lawns.push(rings);
+  });
+
+  /* fences: the edges between cells of different areas that want a fence */
+  const fl = Int16Array.from(lab, (l, n) => (l > 0 && nearSolid.atXY(x0 + ((n % W) + 0.5) * G, y0 + (Math.floor(n / W) + 0.5) * G) ? -1 : l));   // within 0.25 m of the street counts as street
+  /** The garage-side boundary of a HOUSE_LINE_FENCES plot runs on out to the road: no front line, no garage cut-out. */
+  const houseLine = (l: number, p: Pt): boolean => {
+    const pl = plots[l - 1];
+    if (!HOUSE_LINE_FENCES.includes(pl.h.id) || !pl.own.length) return false;
+    const s = loc(pl.F, p)[0];
+    return pl.gSide < (pl.h.unit.s0 + pl.h.unit.s1) / 2 ? s < pl.h.unit.s0 + 0.5 : s > pl.h.unit.s1 - 0.5;
+  };
+  const garageNear = (p: Pt, a: number, b: number): boolean => parts.some((P) => {
+    if (!P.garage || (P.plot !== a - 1 && P.plot !== b - 1) || houseLine(P.plot + 1, p)) return false;
+    const [s, d] = loc(P.F, p);
+    return s > -3 && s < P.s1 + 3 && d > -4 && d < P.d1 - 0.1;   // beside or in front of the garage: the fence starts at its rear wall
+  });
+  const want = (a: number, b: number, p: Pt, ca: number, cb: number): boolean => {
+    if (ca === cb || (ca <= 0 && cb <= 0) || bld[a] || bld[b]) return false;
+    for (const l of [ca, cb]) if (l > 0 && -dot(sub(p, plots[l - 1].F.origin), plots[l - 1].F.front) < FRONT_MARGIN && !houseLine(l, p)) return false;   // front gardens are open
+    return !parts.some((P) => rectDist(P, p) < 0.2) && !nearDrive(p) && !garageNear(p, ca, cb);   // a stretch lying on a wall is the wall
+  };
+  const V = (i: number, j: number): number => j * (W + 1) + i;
+  const nb = new Map<number, number[]>();
+  const link = (a: number, b: number): void => { for (const [p, q] of [[a, b], [b, a]]) { const l = nb.get(p); if (l) l.push(q); else nb.set(p, [q]); } };
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const n = j * W + i;
+    if (want(n, n + 1, [x0 + (i + 1) * G, y0 + (j + 0.5) * G], fl[n], fl[n + 1])) link(V(i + 1, j), V(i + 1, j + 1));
+    if (want(n, n + W, [x0 + (i + 0.5) * G, y0 + (j + 1) * G], fl[n], fl[n + W])) link(V(i, j + 1), V(i + 1, j + 1));
+  }
+  const vp = (v: number): Pt => [x0 + (v % (W + 1)) * G, y0 + Math.floor(v / (W + 1)) * G];
+  const used = new Set<number>(), VM = (W + 1) * (H + 1), key = (a: number, b: number): number => (a < b ? a * VM + b : b * VM + a);
+  const chains: { v: number[]; dead: [boolean, boolean] }[] = [];
+  const walk = (s: number, first: number): void => {
+    const v = [s];
+    let prev = s, cur = first;
+    used.add(key(s, first));
+    for (;;) {
+      v.push(cur);
+      const ns = nb.get(cur)!;
+      if (cur === s || ns.length !== 2) break;
+      const nx = ns.find((q) => q !== prev && !used.has(key(cur, q)));
+      if (nx === undefined) break;
+      used.add(key(cur, nx));
+      prev = cur; cur = nx;
+    }
+    chains.push({ v, dead: [nb.get(s)!.length === 1, nb.get(cur)!.length === 1] });
+  };
+  for (const pass of [(n: number) => n !== 2, (n: number) => n === 2]) for (const [s, ns] of nb) if (pass(ns.length)) for (const q of ns) if (!used.has(key(s, q))) walk(s, q);
+
+  const fences: [Pt, Pt][] = [];
+  const prints = houses.map((h) => ({ r: h.footprint, b: bbox(h.footprint) }));   // the OSM outlines differ from the squared rectangles by a few cm
+  const hitsBuilding = (p: Pt): boolean => parts.some((P) => inBox(p, P.box) && rectDist(P, p) === 0) || prints.some((o) => inBox(p, o.b) && inside(p, o.r));
+  const blocked = (p: Pt): boolean => hitsBuilding(p) || driveBoxes.some(({ d, b }) => inBox(p, b) && inside(p, d.polygon)) || streetBoxes.some((o) => inBox(p, o.b) && inRings(p, o.p));
+  for (const { v, dead } of chains) {
+    let pts = straighten(v.map(vp), 0.4);
+    // a free end close to a wall runs on to meet it
+    const meet = (e: Pt, from: Pt): Pt => {
+      const u = unit(sub(e, from));
+      for (let t = 0.04; t <= 0.8; t += 0.04) { const c = add(e, u, t); if (hitsBuilding(c)) return add(e, u, t - 0.04); }
+      return e;
+    };
+    if (dead[0]) pts[0] = meet(pts[0], pts[1]);
+    if (dead[1]) pts[pts.length - 1] = meet(pts[pts.length - 1], pts[pts.length - 2]);
+    if ((dead[0] || dead[1]) && pts.reduce((l, p, i) => l + (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0) < 1) continue;   // a stub
+    for (let i = 0; i + 1 < pts.length; i++) {
+      // straightening can move a line up to 0.4 m: cut out whatever now lies on a building, drive, road or footway
+      const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 0.1);
+      let from = -1;
+      for (let k = 0; k <= n + 1; k++) {
+        const free = k <= n && !blocked(add(a, sub(b, a), k / n));
+        if (free && from < 0) from = k;
+        if (!free && from >= 0) {
+          const p = add(a, sub(b, a), from / n), q = add(a, sub(b, a), (k - 1) / n), l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(l / PANEL);
+          if (l >= 0.3) for (let r = 0; r < m; r++) fences.push([add(p, sub(q, p), r / m), add(p, sub(q, p), (r + 1) / m)]);
+          from = -1;
         }
       }
-      for (const [k, r] of open) if (!next.has(k)) rect(r, j);
-      open = next;
     }
-    const rings = traceCells(cells, sN, dN).map((l) => simplify(l.map(([i, j]) => at(F, pL + i * 0.25, -sb + j * 0.25)), 0.14));
-    if (rings.length) lawns.push(rings);
-
-    /* fences: sides from just behind the front wall (or out to the road along the house line), rear along dB */
-    const line = HOUSE_LINE_FENCES.includes(h.id), left = gSide < (u.s0 + u.s1) / 2;
-    fence(at(F, pL, line && own.length && left ? -sb : party.l ? D : 1), at(F, pL, dB));
-    fence(at(F, pR, line && own.length && !left ? -sb : party.r ? D : 1), at(F, pR, dB));
-    fence(at(F, pL, dB), at(F, pR, dB));
   }
-  return { lawns, fences: raw };
+  return { lawns, fences };
 }

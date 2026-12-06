@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import scene from '../src/scene/scene.json' with { type: 'json' };
 import { houses, groups, garages, driveways, gardens, lightHouse } from '../src/scene/houses.ts';
-import { distToRing, inside, inRings, nearestOnRings, ribbon } from '../src/scene/houses/geometry.ts';
+import { distToRing, inside, inRings, nearestOnRings, ribbon, ringDistance } from '../src/scene/houses/geometry.ts';
 import { MIN_SPOT_GAP } from '../src/scene/houses/derive.ts';
 import type { Pt } from '../src/scene/houses/types.ts';
 
@@ -152,4 +152,58 @@ test('every house has lawn, kept off its drive and the street', () => {
       assert.ok(!streetPolys.some((q) => inRings(c, q) && nearestOnRings(c, q).d > 0.3), `lawn at ${c} is on a road or footway`);   // the 0.25 m cells may lap a footway's edge, never its middle
     }
   }
+});
+
+/** How two fence panels meet: null when clean (apart, a shared end point, or one ends on the other: a T-junction), else what is wrong. */
+function clash(a: Pt, b: Pt, c: Pt, d: Pt): string | null {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], qp = [c[0] - a[0], c[1] - a[1]];
+  const l1 = Math.hypot(r[0], r[1]), l2 = Math.hypot(s[0], s[1]), den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9 * l1 * l2) {   // parallel: a double fence when they share a line and overlap
+    if (Math.abs(qp[0] * r[1] - qp[1] * r[0]) / l1 > 0.1) return null;
+    const t0 = (qp[0] * r[0] + qp[1] * r[1]) / l1, t1 = t0 + (s[0] * r[0] + s[1] * r[1]) / l1;
+    return Math.min(l1, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)) > 0.1 ? 'overlap' : null;
+  }
+  const t = (qp[0] * s[1] - qp[1] * s[0]) / den, u = (qp[0] * r[1] - qp[1] * r[0]) / den;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  const end = (k: number, l: number): boolean => k * l < 0.06 || (1 - k) * l < 0.06;
+  return end(t, l1) || end(u, l2) ? null : 'cross';
+}
+
+test('one fence on every boundary (no two panels overlap or cross; they meet at ends and T-junctions) and a lawn behind every house', () => {
+  const f = gardens.fences, bad: string[] = [];
+  for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
+    const x = clash(f[i][0], f[i][1], f[j][0], f[j][1]);
+    if (x) bad.push(`${x} at ${f[i][0].map((v) => v.toFixed(1))} / ${f[j][0].map((v) => v.toFixed(1))}`);
+  }
+  assert.deepEqual(bad, []);
+  const area = (rings: Pt[][]): number => {
+    const xs = rings.flat().map((p) => p[0]), ys = rings.flat().map((p) => p[1]);
+    let n = 0;
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) if (inRings([x, y], rings)) n++;
+    return n * 0.25;
+  };
+  for (const [i, h] of houses.entries()) assert.ok(area(gardens.lawns[i]) > 30, `${h.id} has only ${area(gardens.lawns[i])} m2 of lawn`);   // lawns come in house order
+  for (const id of ['plot-14', 'plot-15', 'plot-08']) {   // the Maple Walk bend: fenced on every side that is not a drive or the street
+    const c = byId.get(id)!.footprint.reduce((q, p) => [q[0] + p[0] / 4, q[1] + p[1] / 4], [0, 0]);
+    assert.ok(f.filter(([a]) => Math.hypot(a[0] - c[0], a[1] - c[1]) < 16).length >= 5, `${id} has fences around it`);
+  }
+});
+
+test('no fence runs along a garage side wall or in front of it: the side fence starts at its rear wall (plot-14 and gm8)', () => {
+  for (const g of garages) {
+    const F = g.frame;
+    for (const [a, b] of gardens.fences) {
+      const v: Pt = [(a[0] + b[0]) / 2 - F.origin[0], (a[1] + b[1]) / 2 - F.origin[1]];
+      const s = v[0] * F.along[0] + v[1] * F.along[1], d = -(v[0] * F.front[0] + v[1] * F.front[1]);
+      assert.ok(!(s > -0.3 && s < F.width + 0.3 && d > -4 && d < F.depth - 0.1) || g.owners[0] === 'plot-03', `a fence runs beside or in front of ${g.id}`);   // plot-03's runs on to the road (HOUSE_LINE_FENCES)
+    }
+  }
+});
+
+test('gp1 stands in the open space west of plot-04, clear of the house, door along the house towards Mulberry Lane, with a drive to the road', () => {
+  const g = garages.find((x) => x.id === 'gp1')!, h = byId.get('plot-04')!;
+  assert.ok(ringDistance(ringOfFrame(g.frame), h.footprint) > 6);
+  assert.ok(turnBetween(g.frame.front, frameOf('plot-04').along) < 1.2);
+  const d = driveways.find((x) => x.garageId === 'gp1')!;
+  assert.ok(Math.min(...roads.map((r) => distToRing(d.entry, r))) <= 1.5);
 });
