@@ -31,9 +31,12 @@ const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), 
     front axis, 'B' along the house. Walls stay parallel to the house; the drive is found as usual.
     gp1: the empty space beside the Mulberry Lane lamp, west of plot-04, its position in the first release, door to Mulberry Lane. */
 const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' },
-  // gm9: where it already stood, now plot-15's alone (the gap beside plot-15 is only 3.5 m wide, so gm8's exact mirror does not fit);
-  // gp4: plot-08's own, behind its rear garden by the corridor that gp2's drive uses (the south side of the pair is Aspen Lane's footway and road)
-  gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-55.75, -57.15], o: 'A' } };
+  // gm7: where it already stood, beside plot-07's north side, set back from the front; now plot-07's and plot-08's (plot-08's south side is only
+  //   2.0-2.6 m of land between its wall and Aspen Lane's carriageway, too narrow for a 3.4 m garage even without the footway, so the pair shares gm7);
+  // gm8: gm9's offset mirrored across the plot-14/plot-15 party wall (behind the pair's rear corner, door to the front, drive down the pair's side);
+  // gm9: where it already stood, plot-15's alone;
+  // gp4: on plot-02's west parking pad, door to Aspen Lane like the pad (plot-02's own garage)
+  gm7: { c: [-43.9, -46.4], o: 'A' }, gm8: { c: [-36.5, -92.5], o: 'A' }, gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-75.5, -48.5], o: 'A' } };
 
 const rings = (b) => ccw(b.ring.length > 3 && b.ring[0][0] === b.ring.at(-1)[0] && b.ring[0][1] === b.ring.at(-1)[1] ? b.ring.slice(0, -1) : b.ring);
 const dwellings = scene.buildings.filter((b) => b.dw);

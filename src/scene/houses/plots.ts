@@ -52,7 +52,7 @@ export const GARAGES: Record<string, number[]> = {
   gs1: [30], gs2: [32], gs3: [34],
   gm2: [24], gm4: [26], gm5: [27],
   // Maple Walk: every home (singles have their own, pairs share one)
-  gp1: [4], gm6: [5], gm7: [6], gp2: [7], gp4: [8], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
+  gp1: [4], gm6: [5], gm7: [7, 8], gp4: [2], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
   // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
   gp3: [3], gm11: [59, 58],
 };

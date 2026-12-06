@@ -99,21 +99,54 @@ test('every garage is parallel (or square) to its house and set back to the rear
   }
 });
 
-test('every Maple Walk house has a garage with its own drive or one shared with its pair (plot-16 and plot-17 park in their curtilage)', () => {
-  const maple = houses.filter((h) => h.street === 'Maple Walk' && !['plot-16', 'plot-17'].includes(h.id));
-  assert.equal(maple.length, 12);
+test('every Maple Walk house has a garage with its own drive or one shared with its pair (plot-06, plot-16 and plot-17 park in their curtilage)', () => {
+  const maple = houses.filter((h) => h.street === 'Maple Walk' && !['plot-06', 'plot-16', 'plot-17'].includes(h.id));
+  assert.equal(maple.length, 11);
   for (const h of maple) assert.ok(h.garage && garages.some((g) => g.id === h.garage && g.owners.includes(h.id)), h.id);
-  for (const id of ['plot-16', 'plot-17']) assert.ok(!byId.get(id)!.garage && driveways.find((d) => d.houseId === id)!.garageId === null, id);
+  for (const id of ['plot-06', 'plot-16', 'plot-17']) assert.ok(!byId.get(id)!.garage && driveways.find((d) => d.houseId === id)!.garageId === null, id);   // plot-06 parks on its drive: gm7 is plot-07's
   for (const h of houses.filter((x) => ['plot-03', 'plot-59'].includes(x.id))) assert.ok(h.garage, h.id);
 });
 
-test('the Ash pairs have a garage each: gm8 serves plot-14, gm9 plot-15, gp2 plot-07 and gp4 plot-08', () => {
+test('garage owners: gm8 plot-14, gm9 plot-15, gm7 shared by the plot-07/plot-08 pair, gp4 plot-02; gp2 is gone', () => {
   const owners = (id: string) => garages.find((g) => g.id === id)!.owners;
   assert.deepEqual(owners('gm8'), ['plot-14']);
   assert.deepEqual(owners('gm9'), ['plot-15']);
-  assert.deepEqual(owners('gp2'), ['plot-07']);
-  assert.deepEqual(owners('gp4'), ['plot-08']);
-  assert.deepEqual(['plot-07', 'plot-08', 'plot-14', 'plot-15'].map((id) => byId.get(id)!.garage), ['gp2', 'gp4', 'gm8', 'gm9']);
+  assert.deepEqual(owners('gm7'), ['plot-07', 'plot-08']);
+  assert.deepEqual(owners('gp4'), ['plot-02']);
+  assert.ok(!garages.some((g) => g.id === 'gp2'));
+  assert.deepEqual(['plot-02', 'plot-06', 'plot-07', 'plot-08', 'plot-14', 'plot-15'].map((id) => byId.get(id)!.garage), ['gp4', null, 'gm7', 'gm7', 'gm8', 'gm9']);
+});
+
+test('gp4 stands on plot-02\'s west parking pad, clear of the house, and its drive is plot-02\'s, reaching Aspen Lane', () => {
+  const g = garages.find((x) => x.id === 'gp4')!, F = frameOf('plot-02'), d = driveways.find((x) => x.id === 'drive-02')!;
+  const c = ringOfFrame(g.frame).reduce((q, p) => [q[0] + p[0] / 4, q[1] + p[1] / 4], [0, 0]) as Pt;
+  assert.ok(locIn(F, c)[0] < 0, 'gp4 is west of plot-02');
+  assert.ok(ringDistance(ringOfFrame(g.frame), byId.get('plot-02')!.footprint) > 0.3);
+  assert.equal(d.garageId, 'gp4');
+  assert.ok(d.spots[0].x < byId.get('plot-02')!.footprint.reduce((m, p) => Math.min(m, p[0]), 1e9), 'the car is on the west pad');
+  assert.ok(Math.min(...roads.map((r) => distToRing(d.entry, r))) <= 1.5);
+});
+
+test('gm8 mirrors gm9 across the plot-14/plot-15 party wall, set back behind the pair, and drive-14 keeps its parking spot', () => {
+  const F = frameOf('plot-14'), loc = (id: string): Pt => locIn(F, ringOfFrame(garages.find((g) => g.id === id)!.frame).reduce((q, p) => [q[0] + p[0] / 4, q[1] + p[1] / 4], [0, 0]) as Pt);
+  const [s8, d8] = loc('gm8'), [s9, d9] = loc('gm9');
+  assert.ok(Math.abs(s8 + s9 - F.width) < 0.6, `gm8 ${s8.toFixed(2)} and gm9 ${s9.toFixed(2)} are not mirrored about the pair (${F.width})`);
+  assert.ok(Math.abs(d8 - d9) < 0.6 && d8 > F.depth + 1, 'both stand behind the pair\'s rear wall');
+  const d = driveways.find((x) => x.id === 'drive-14')!;
+  assert.equal(d.garageId, 'gm8');
+  assert.ok(d.spots.length >= 1);
+});
+
+test('plot-08 shares gm7 with plot-07 and parks at the front: no drive of its own to Aspen Lane, nothing across its garden', () => {
+  const d = driveways.find((x) => x.id === 'drive-08')!, streets = scene.streets as unknown as { name: string; p: Pt[] }[];
+  const near = (p: Pt, pl: Pt[]): number => nearestOnRings(p, [pl]).d;
+  const nearest = streets.map((s) => ({ n: s.name, d: near(d.entry, s.p) })).sort((a, b) => a.d - b.d)[0].n;
+  assert.equal(nearest, 'Maple Walk', 'drive-08 leaves onto Maple Walk');
+  const F = frameOf('plot-08'), u = byId.get('plot-08')!.unit;
+  for (const dv of driveways) for (const p of dv.polygon) {
+    const [s, back] = locIn(F, p);
+    assert.ok(!(s > u.s0 + 0.3 && s < u.s1 - 0.3 && back > F.depth + 0.5 && back < F.depth + 22), `${dv.id} crosses plot-08's rear garden`);
+  }
 });
 
 test('the pair plot-14/plot-15 has two first-floor windows on each front wall plus one in the shared gable, and two on the rear', () => {
@@ -238,7 +271,7 @@ test('gm8 and gm9 mirror each other: a fence on the far side of each garage, beh
   }
 });
 
-test('the fence between plot-07 and plot-08 runs on the party-wall line out into the rear gardens, and plot-08 is closed on its drive side', () => {
+test('the fence between plot-07 and plot-08 runs on the party-wall line out into the rear gardens, and plot-08\'s rear garden is closed on the west', () => {
   const F = frameOf('plot-07'), u = byId.get('plot-08')!.unit;
   const party = u.s1;   // the party wall in the group frame (plot-08 is the lower half of the pair)
   const onLine = gardens.fences.filter(([a, b]) => {
@@ -246,11 +279,33 @@ test('the fence between plot-07 and plot-08 runs on the party-wall line out into
     return Math.abs(s - party) < 0.5 && d > F.depth && d < F.depth + 8;
   });
   assert.ok(onLine.length >= 1, 'no fence on the party-wall line behind the pair');
-  const sideOfDrive = gardens.fences.filter(([a, b]) => {
-    const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-    return s > u.s0 + 0.5 && s < u.s1 && d > F.depth && d < F.depth + 6;
-  });
-  assert.ok(sideOfDrive.length >= 1, 'plot-08 has no fence along its drive');
+  // plot-08's rear garden is closed on its far side: a fence runs back from the party line to Aspen Lane's hedge along plot-02's east boundary
+  const west = gardens.fences.map(([a, b]) => locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).filter(([, d]) => d > F.depth + 14 && d < F.depth + 22);
+  assert.ok(west.length >= 3, 'no fence closes plot-08\'s rear garden on the west');
+  assert.ok(Math.min(...west.map((p) => p[0])) < u.s0 + 1.5 && Math.max(...west.map((p) => p[0])) > party - 1.5, 'the west fence does not run from the party line to Aspen Lane');
+});
+
+test('Aspen Lane\'s north footway is bushes from plot-02\'s east boundary to the Maple Walk corner, plot-02\'s own frontage keeps its footway, and no fence stands beside the bushes', () => {
+  const hedge = (scene as unknown as { hedges: { id: string; p: Pt[]; border?: boolean }[] }).hedges.find((h) => h.id === 'hedge-aspen-north')!;
+  const paths = scene.paths as unknown as Pt[][][];
+  assert.ok(hedge && hedge.border);
+  for (let i = 0; i + 1 < hedge.p.length; i++) for (const p of along(hedge.p[i], hedge.p[i + 1])) {
+    assert.ok(!paths.some((r) => inRings(p, r)), `a footway is still under the hedge at ${p}`);
+    assert.ok(!roads.some((r) => inRings(p, r)), `the hedge is on the carriageway at ${p}`);
+    for (const [a, b] of gardens.fences) assert.ok(Math.hypot((a[0] + b[0]) / 2 - p[0], (a[1] + b[1]) / 2 - p[1]) > 0.6, `a fence stands beside the bushes at ${p}`);
+  }
+  const F = frameOf('plot-02'), front: Pt = [F.origin[0] + F.along[0] * 4 + F.front[0] * 1.8, F.origin[1] + F.along[1] * 4 + F.front[1] * 1.8];
+  assert.ok(paths.some((r) => inRings(front, r)), 'plot-02 has lost the footway in front of its door');
+});
+
+test('no fence stands in front of a front wall (plot-02, plot-06 to plot-12, plot-14, plot-15): ahead of the front line, within the house\'s width', () => {
+  for (const h of ['plot-02', 'plot-06', 'plot-07', 'plot-08', 'plot-09', 'plot-10', 'plot-11', 'plot-12', 'plot-14', 'plot-15'].map((id) => byId.get(id)!)) {   // the west of the estate (plot-03's fence runs on out to the road along its house line, HOUSE_LINE_FENCES)
+    const F = frameOf(h.id);
+    for (const [a, b] of gardens.fences) {
+      const [s, d] = locIn(F, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      assert.ok(!(s > h.unit.s0 + 0.1 && s < h.unit.s1 - 0.1 && d < -0.3 && d > -8), `a fence stands in front of ${h.id}'s front wall at ${a.map((v) => v.toFixed(1))}`);
+    }
+  }
 });
 
 test('a house\'s side garden that faces a street is open-plan: the street fence starts at the rear corner (plot-04, plot-41, plot-42, plot-59, plot-60)', () => {

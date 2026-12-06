@@ -18,14 +18,15 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
 3. **Fronts.** The front faces the nearest carriageway or footway; wide house types are penalised for fronting their short
    edge. Door side, openings, porch, chimneys, front gables and dormers come from the type table, mirrored for the
    right-hand member of a pair. `FIRST_FLOOR` in `plots.ts` overrides the first-floor window count per house (front and rear) where a house differs from its type: plot-14 and plot-15, a wider pair than the type's other houses, have two first-floor windows on each front wall plus the one in the shared front gable, and two on the rear.
-4. **Garages.** 31 garage buildings, all `add_buildings` entries in `tools/map/corrections.json` (the 23 estimated ones from the
-   aerial moved to sit with their houses, plus the new Maple Walk, Mulberry Lane and angled-house garages; all estimated). `GARAGES` in `plots.ts` says which plot each serves (a shared garage lists two; gm8, gm9, gp2 and gp4 each serve one plot). `node tools/map/garages.mjs`
+4. **Garages.** 30 garage buildings, all `add_buildings` entries in `tools/map/corrections.json` (the 23 estimated ones from the
+   aerial moved to sit with their houses, plus the new Maple Walk, Mulberry Lane and angled-house garages; all estimated). `GARAGES` in `plots.ts` says which plot each serves (a shared garage lists two; gm7 serves the plot-07/plot-08 pair, gm8, gm9 and gp4 one plot each). `node tools/map/garages.mjs`
    places each of them in ENU metres, then `npm run map`. The rule: walls parallel to the owner's walls, the garage front
    level with or behind the middle of the house (the rear half), beside the house when there is room and behind it
    otherwise, a drive and a clear car space at the door, no overlap with footways, roads or other garages. Positions are
    estimated, not surveyed. `TURNS` in `plots.ts` re-fronts two houses (plot-04 and plot-69) to match their neighbours.
    `FIXED` in `garages.mjs` pins the few placed by hand (plot-04's gp1 in the open space beside the Mulberry Lane lamp, with
-   its door along the house towards the lane; gp3 and gm6 as before; gm9 at its old spot, now plot-15's alone, its fence on its far side mirroring plot-14's gm8; gp4 behind plot-08's rear garden, door to the Aspen Lane west arm, because gm8's exact mirror leaves a gap of only 3.5 m beside plot-15 and the south side of plot-08 is road and footway), so re-running the script moves nothing else.
+   its door along the house towards the lane; gp3 and gm6 as before; gm9 at its old spot, plot-15's alone; gm8 at gm9's offset mirrored across the plot-14/plot-15 party wall, so both stand behind the pair's rear corners with their doors to the front; gp4 on plot-02's west parking pad, plot-02's own garage, its door to Aspen Lane like the pad; gm7 where it stood, beside plot-07's north side and set back from the front, now shared by plot-07 and plot-08), so re-running the script moves nothing else.
+   plot-08 has no garage of its own: its south side is only 2.0 to 2.6 m of land between the wall and Aspen Lane's carriageway (the footway included), too narrow for a 3.4 m garage, and any other spot would need a drive across its garden or from Aspen Lane. The pair shares gm7 like the other pairs share theirs, and plot-08 parks in front. plot-06 therefore has no garage and parks on its drive.
 5. **Drives.** An A* route over a 0.5 m clearance grid joins the car's parking place (garage forecourt, side strip or
    front hardstanding) to the carriageway edge. Each drive has one or two parking spots, an `entry` on the road
    edge, and a block-paved ribbon that is added to `SCENE.paths` when `houses.js` loads.
@@ -51,7 +52,7 @@ type table in `src/scene/houses/specs.ts`), is shipped to the worker as the `HOU
      its garage); on a street boundary (plot against street or footway) up to the house's rear building line, so a side garden facing a
      street is open-plan and its street fence starts at the house's rear corner (plot-04, plot-41, plot-42 and the like); within 0.25 m of a drive; on a wall; and
      beside a side garage (one within 1.5 m of the front wall line: the fence starts at the garage's rear wall, as with the plot-14/plot-15
-     pair's gm8 and gm9 and plot-07's gp2) or in front of it. A rear-garden garage like gp4 gets a fence all round its plot.
+     pair's gm8 and gm9 and the pair plot-07/plot-08's gm7) or in front of it. A rear-garden garage gets a fence all round its plot. A `border` hedge (the Aspen Lane north hedge) is treated as street for the lawns, and no fence runs beside it: the hedge is the boundary. The front street ahead of a house is the farthest of three rays across its front, so a street edge that is not square to the front does not leave a strip of the next garden in front of it.
      The remaining edges are chained, chains that end free and are shorter than 2.5 m (1 m if both ends are free) are dropped as
      hook stubs,
      the chains split where three or more areas meet (corners and T-junctions are shared vertices), straightened to 0.4 m with
@@ -96,20 +97,20 @@ Residents, house numbers, the home pin and the business on the aerial are not ma
   colours). `HOUSES.lightHouse` (plot-14, the western half of the pair at the south end of Maple Walk) is lit exactly when `SEASON.homeLights` is set, by day or night.
   `homeLightsOutline()` returns its screen hull (CSS px relative to the canvas) or null.
 
-Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 31 garages), plus one for the fences.
+Every dwelling and garage is registered as a `LANDMARKS` entry (40 groups, 30 garages), plus one for the fences.
 
 ## Inventory
 
 | id | type | street | form | garage | driveway | confidence |
 |---|---|---|---|---|---|---|
 | plot-01 | Apple | Aspen Lane | detached | none | drive-01 | medium |
-| plot-02 | Maple | Aspen Lane | detached | none | drive-02 | high |
+| plot-02 | Maple | Aspen Lane | detached | gp4 | drive-02 | high |
 | plot-03 | Willow | Aspen Lane | detached | gp3 | drive-03 | medium |
 | plot-04 | Maple | Maple Walk | detached | gp1 | drive-04 | high |
 | plot-05 | Aspen | Maple Walk | detached | gm6 | drive-05 | high |
-| plot-06 | Sycamore | Maple Walk | detached | gm7 | drive-06 | high |
-| plot-07 | Ash | Maple Walk | semi-right (plot-08) | gp2 | drive-07 | high |
-| plot-08 | Ash | Maple Walk | semi-left (plot-07) | gp4 | drive-08 | high |
+| plot-06 | Sycamore | Maple Walk | detached | none | drive-06 | high |
+| plot-07 | Ash | Maple Walk | semi-right (plot-08) | gm7 | drive-07 | high |
+| plot-08 | Ash | Maple Walk | semi-left (plot-07) | gm7 | drive-08 | high |
 | plot-09 | Ash | Aspen Lane | semi-right (plot-10) | none | drive-09 | high |
 | plot-10 | Ash | Aspen Lane | semi-left (plot-09) | none | drive-10 | high |
 | plot-11 | Magnolia | Aspen Lane | semi-right (plot-12) | none | drive-11 | high |

@@ -172,6 +172,9 @@ def main():
             for r in rings(g): out.append({'kind': item['kind'], 'r': r} if kindkey else r)
         S[key] = out
     cut('paths'); cut('lawns', True)
+    for pc in C.get('path_cuts', []):   # footway stretches replaced by something else (a hedge): their ENU quad is cut out of the paths
+        S['paths'] = rings(unary_union([poly_of(r) for r in S['paths']]).difference(Polygon(Ts(pc['ring']))))
+        S['corrections'].append({'kind': 'path_cut', 'id': pc['id'], 'estimated': pc['estimated']})
     # lawn patches (after cutting water so they don't re-fill it)
     for l in C['lawns']:
         g = Polygon(Ts(l['ring'])).intersection(SQ).difference(water).difference(bld_u)
@@ -206,7 +209,7 @@ def main():
         rng = random.Random(3)
         n = sum(add_tree(x, y, 'Hedge', h['height'] * rng.uniform(.8, 1.2), True) for x, y in along(h['p'], h['spacing'], h.get('jitter', .6), rng))
         S['corrections'].append({'kind': 'hedge', 'id': h['id'], 'trees': n, 'estimated': h['estimated']})
-    S['hedges'] = [{'id': h['id'], 'name': h['name'], 'height': h['height'], 'width': 1.6, 'p': [[r2(x), r2(y)] for x, y in Ts(h['p'])]} for h in C['hedges']]
+    S['hedges'] = [{'id': h['id'], 'name': h['name'], 'height': h['height'], 'width': 1.6, **({'border': True} if h.get('border') else {}), 'p': [[r2(x), r2(y)] for x, y in Ts(h['p'])]} for h in C['hedges']]
     for b in C['beck_trees']:
         rng = random.Random(b['seed']); n = sum(add_tree(x, y, b['species'], rng.uniform(*b['height']), True) for x, y in along(b['p'], b['spacing'], 2.5, rng))
         S['corrections'].append({'kind': 'beck_trees', 'id': b['id'], 'trees': n, 'estimated': b['estimated']})

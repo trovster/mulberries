@@ -139,7 +139,7 @@ export const city: City = {
   legend: [
     { name: 'Homes', source: 'OpenStreetMap', count: '68', icon: 'buildings', camera: legendCameras.homes },
     { name: 'Streets', source: 'OpenStreetMap', count: '6', icon: 'streets', camera: legendCameras.streets },
-    { name: 'Trees and green space', source: 'OpenStreetMap', count: '204', icon: 'trees', camera: legendCameras.trees },
+    { name: 'Trees and green space', source: 'OpenStreetMap', count: '215', icon: 'trees', camera: legendCameras.trees },
     { name: 'Little Beck', source: 'OpenStreetMap', count: '', icon: 'water', camera: legendCameras.beck },
   ],
 

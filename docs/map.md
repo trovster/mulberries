@@ -58,7 +58,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 | `lawns` | `{kind, r}`: `grass` (the green), `wood`, `park`, `basin` (pale oval, added), `verge` (added patches: Walnut junction, east strip and field, roundabout green). The kit draws every kind in the same grass colour. The house inventory treats `grass`, `wood`, `park`, `basin` as public green its drives and gardens route around, so the added patches are `verge`, which it ignores |
 | `water` | polygons: Little Beck (north only, south of the track); `quay`/`quayShade`/`shore` emptied on purpose |
 | `trees` | `[x, y, speciesIndex, heightMetres-as-string]`; `species`: `Green tree` (cluster and scattered, estimated), `Green tree (spreading)` (the lone rounded tree east of the cluster), `Hedge`, `Beck tree`, `Woodland`/`Park tree` (prep's illustrative fill outside the estate) |
-| `hedges` | polylines of the eastern and western hedges (`p`, `height`, `width`) for a continuous hedge mesh (nothing draws it yet); the same lines are also seeded with `Hedge` trees (the western one has one gap, plot-01's drive) |
+| `hedges` | polylines of the eastern, western and Aspen Lane north hedges (`p`, `height`, `width`, and `border: true` on the last: a garden boundary) for a continuous hedge mesh (nothing draws it yet); the same lines are also seeded with `Hedge` trees (the western one has one gap, plot-01's drive) |
 | `streets` | named centrelines: Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane, Butt Lane (`{name, p}`) |
 | `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the estimated `Green walk (estimated)` across the green. Driveway journeys are for the later agents. |
 | `furniture` | 26 street lamps `{k:'lamp', x, y}` (25 illustrative, see Street lamps, plus one hand-placed; any lamp stops the kit adding its own) and one large bench `{k:'bench-large', x, y, a}` in the roundabout green (`a` = the direction it faces, scene degrees; the kit's own `bench` is a fixed 1.6 m slab facing south, so `src/engine/journeys.js` section 2c draws this one, about 1.8 times the size, with its own depth sorting and shadow). Hand-placed items carry a `reason` in corrections.json and survive a re-run of `lamps.py` |
@@ -96,6 +96,12 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   east footway, its crowns overhanging the footway edge by about 0.6 m, as one run from the south-west corner of the
   roundabout green to the south edge of the plot. It has no breaks: the house inventory routes drives round
   hedges (`src/scene/houses/derive.ts`), so plot-01's drive reaches Aspen Lane. Both lines are estimated.
+- **Aspen Lane north hedge** (`hedge-aspen-north`, owner's brief): the footway along the north side of Aspen Lane's straight is replaced by bushes
+  from plot-02's east boundary (scene x about -63.5) to the Maple Walk corner (about x -38). `path_cuts` (`aspen-north-footway`) subtracts an
+  ENU quad from `scene.paths` (a new correction kind in `prepare.py`); plot-02's own footway in front of its door and Maple Walk's footway
+  stay. The hedge is a low (about 2 m), bushy `Hedge` row on the old footway, a garden boundary (`border: true`): the gardens end at it, no
+  fence runs beside it and no drive crosses it. It is estimated. The pedestrian routes along that side are not used by any walker. The
+  whole north side would read as one hedge if it ran on past plot-02 to the arm too, but only the marked stretch is done.
 - **Aspen Lane's north arm moved east** (`osm_node_shifts`, owner's brief): in OSM the arm's carriageway touches the back
   of Butt Lane's footway, so the western hedge could not run past it (the hedge had a hole where the road was). The four
   nodes of the Aspen Lane way from the dead end to the start of the straight are moved 3.5 m east in the scene frame
@@ -127,7 +133,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   View from Walnut Lane; 9 scattered trees (a lone spreading tree (species `Green tree (spreading)`) east of the cluster, saplings by the pump compound,
   young trees on the green). All `estimated`. Pale oval basin added as a `basin` lawn. A pedestrian route across the
   green.
-- **Garages**: 23 detached garage-size gable roofs visible in the aerial but not in OSM, added as 5.2 x 3.4 m `garage`
+- **Garages**: 30 garage-size gable roofs, 23 of them visible in the aerial but not in OSM, added as 5.2 x 3.4 m `garage`
   buildings (0 dwellings), `estimated`. Position is +/-3 m (tilted imagery); drop any that the house inventory rejects.
 
 Estate buildings seen but not added: porches, attached garages, rear extensions and conservatories (they belong in the
@@ -253,7 +259,6 @@ Street centrelines in the scene: Mulberry Lane (187 m), Maple Walk (59 m), Aspen
 | gm4 | Apple Tree Lane | garage | 17.68 |
 | gm5 | Apple Tree Lane | garage | 17.68 |
 | gp1 | Mulberry Lane | garage | 17.68 |
-| gp2 | Aspen Lane | garage | 17.68 |
 
 ## Street lamps (illustrative)
 

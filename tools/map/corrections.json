@@ -67,6 +67,14 @@
     }
   ],
 
+  "path_cuts": [
+    {
+      "id": "aspen-north-footway",
+      "ring": [[-61.57, -57.33], [-36.04, -58.9], [-37.02, -65.83], [-62.41, -63.27]],
+      "estimated": true,
+      "reason": "Owner's brief: bushes instead of a footpath along the north side of Aspen Lane's straight, from plot-02's east boundary to the Maple Walk corner. The footway there is cut out of the paths (ENU quad, a little wider than the strip, clear of plot-02's own frontage and of Maple Walk's footway); hedge-aspen-north takes its place."
+    }
+  ],
   "hedges": [
     {
       "id": "hedge-east", "name": "Eastern hedge", "spacing": 2.4, "height": 3.2, "estimated": true,
@@ -77,6 +85,17 @@
       "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "jitter": 0.2, "height": 2.4, "estimated": true,
       "p": [[-81.25, -9.12], [-82.97, -22.01], [-84.57, -29.86], [-86.18, -37.72], [-87.79, -45.57], [-89.4, -53.42], [-90.61, -61.33], [-95.34, -95.0]],
       "reason": "Low bushy hedge row along the estate's west boundary, one continuous run from the south-west corner of the roundabout green (just inside the back of Butt Lane's east footway, its crowns overhanging the footway edge by about 0.6 m) down to the plot's south edge, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set. Aspen Lane's north arm is moved 3.5 m east (osm_node_shifts) so the carriageway no longer cuts it. It has no breaks: drives are routed round hedges, so plot-01's drive reaches Aspen Lane. Line and species are estimated, not surveyed."
+    },
+    {
+      "id": "hedge-aspen-north",
+      "name": "Aspen Lane north hedge",
+      "spacing": 1.25,
+      "jitter": 0.2,
+      "height": 2.0,
+      "border": true,
+      "estimated": true,
+      "p": [[-61.5, -60.37], [-48.5, -61.29], [-36.67, -61.94]],
+      "reason": "Owner's brief: bushes along the north side of Aspen Lane's straight in place of the footpath (path_cuts aspen-north-footway), from the east side of plot-02 to the Maple Walk corner: a low bushy row (about 2 m) on the old footway, its crowns just clear of the kerb. It is a garden boundary (border): the gardens end at it and no fence runs beside it. Drives are routed round hedges, so no drive crosses it. Line and species estimated."
     }
   ],
 
@@ -187,6 +206,21 @@
 
   "add_buildings": [
     {
+      "id": "gp4",
+      "type": "garage",
+      "centre": [
+        -75.5,
+        -48.5
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 90.18,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-02 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
       "id": "gp3",
       "type": "garage",
       "centre": [
@@ -242,46 +276,16 @@
         5.2,
         3.4
       ],
-      "angle": 179.18,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-06 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gp2",
-      "type": "garage",
-      "centre": [
-        -49.7,
-        -46.6
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 90.8,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-07 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gp4",
-      "type": "garage",
-      "centre": [
-        -55.8,
-        -57.1
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
       "angle": 0.8,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-08 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-07 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gm8",
       "type": "garage",
       "centre": [
-        -38.7,
-        -86.8
+        -36.5,
+        -92.5
       ],
       "size": [
         5.2,

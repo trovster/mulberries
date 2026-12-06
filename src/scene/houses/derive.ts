@@ -14,7 +14,7 @@ export interface SceneInput {
   paths: Pt[][][];
   water?: Pt[][][];
   lawns: { kind: string; r: Pt[][] | Pt[] }[];
-  hedges?: { p: Pt[]; width: number }[];
+  hedges?: { p: Pt[]; width: number; border?: boolean }[];
 }
 
 const hash = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
@@ -382,6 +382,6 @@ export function buildInventory(scene: SceneInput): HouseData {
   }
   for (const h of houses) if (h.garage && !h.driveway) throw new Error(h.id);
   driveways.sort((a, b) => a.id.localeCompare(b.id));
-  const gardens = buildGardens({ half: scene.meta.half, roads: scene.roads, paths: scene.paths, water: scene.water, lawns: scene.lawns }, houses, groups, garages, driveways);
+  const gardens = buildGardens({ half: scene.meta.half, roads: scene.roads, paths: scene.paths, water: scene.water, lawns: scene.lawns, hedges: (scene.hedges ?? []).filter((h) => h.border).map((h) => [ribbon(h.p, h.width)]) }, houses, groups, garages, driveways);
   return { houses, groups, garages, driveways, gardens, lightHouse: LIGHT_HOUSE };
 }
