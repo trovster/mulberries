@@ -19,9 +19,22 @@ function CITY_EXTRA(t) {
 /* ---------- block-paved drives go on the ground (before city.js reads SCENE) ---------- */
 for (const d of HOUSES.driveways) SCENE.paths.push([d.polygon]);
 
+/* ---------- gardens: grass on every front and back garden, put on the ground with the greens (drives, footways and roads paint over it) ---------- */
+for (const rings of HOUSES.gardens.lawns) SCENE.lawns.push({ kind: 'garden', r: rings });
+
+/* ---------- house lights ----------
+   Windows are lit (the kit's never-dimmed colours) for a deterministic third of the houses when SEASON.night is set, and for
+   HOUSES.lightHouse exactly when SEASON.homeLights is set, by day or night. The page asks for that house's screen outline
+   after each frame with homeLightsOutline(): the convex hull of its footprint projected at ground and ridge height, in CSS
+   pixels relative to the canvas (null when it is off screen). */
+let HOME_LIGHTS = null;
+function homeLightsOutline() { return HOME_LIGHTS ? HOME_LIGHTS() : null; }
+
 (function houseComponents() {
   const WHITE = '#e8e6e0', TRIM = '#f0eee8', GLASS = '#7d919d', GLINT = '#a9bac3', SILL = '#d6cebf', HEAD = '#bfae92', TILE = '#b0634a', CAP = '#b9a690', POT = '#a8573b';
   const H = HOUSES.houses, byId = new Map(H.map(h => [h.id, h]));
+  const LIGHTS = ['#ffd98a', '#ffe7a8', '#fde9b0', '#fff3c4'];
+  const isLit = h => (h.id === HOUSES.lightHouse ? !!SEASON.homeLights : !!SEASON.night && ((h.plot * 0.618034) % 1) < 0.34);
 
   /* ---- local frame: s along the front (left to right as seen from the street), d back from the front wall, z up ---- */
   const loc = F => {
@@ -70,13 +83,13 @@ for (const d of HOUSES.driveways) SCENE.paths.push([d.polygon]);
       out += quad([P(x0 - 0.1, z0 - 0.08, 0.06), P(x1 + 0.1, z0 - 0.08, 0.06), P(x1 + 0.1, z0, 0.06), P(x0 - 0.1, z0, 0.06)], T(SILL)); // sill
     }
     out += quad([P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1)], T(WHITE), fine && UPX < 0.34 ? 0.3 : 0);                          // uPVC frame
-    const i = 0.07, g0 = z0 + i, g1 = z1 - i;
+    const i = 0.07, g0 = z0 + i, g1 = z1 - i, lit = isLit(house);
     const panes = o.k === 'win2' ? 4 : o.k === 'bigwin' ? 3 : o.k === 'narrow' ? 1 : 2;
     const pw = (o.w - 2 * i) / panes;
     for (let k = 0; k < panes; k++) {
       const a = x0 + i + pw * k + (k ? 0.025 : 0), b = x0 + i + pw * (k + 1) - (k < panes - 1 ? 0.025 : 0);
-      out += quad([P(a, g0), P(b, g0), P(b, g1), P(a, g1)], T(GLASS));
-      if (fine) out += quad([P(a, g0), P(a + (b - a) * 0.4, g0), P(a + (b - a) * 0.12, g1), P(a, g1)], T(GLINT));
+      out += quad([P(a, g0), P(b, g0), P(b, g1), P(a, g1)], lit ? LIGHTS[(house.plot + k + Math.round(o.s * 2)) % 4] : T(GLASS));
+      if (fine && !lit) out += quad([P(a, g0), P(a + (b - a) * 0.4, g0), P(a + (b - a) * 0.12, g1), P(a, g1)], T(GLINT));
       if (finer && o.k !== 'french') out += line(P(a, g0 + (g1 - g0) * 0.62), P(b, g0 + (g1 - g0) * 0.62), T(WHITE), 0.05);  // top-light bar
     }
     if (finer && o.k === 'french') out += line(P(o.s, z0 + 0.8), P(o.s, z1 - 0.07), T(WHITE), 0.06);
@@ -428,10 +441,42 @@ for (const d of HOUSES.driveways) SCENE.paths.push([d.polygon]);
     });
   }
 
+  /* ---- close-board fences: short stamped runs (panels 1.8 m, posts 1.95 m), fine detail only when close ---- */
+  function buildFences() {
+    const BOARD = '#8e6c49', POST = '#6f5037', H = 1.8, t = 0.06;
+    return HOUSES.gardens.fences.map(([a, b]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), n = [dy / l, -dx / l];
+      const off = (p, k, z = 0) => [p[0] + n[0] * k, p[1] + n[1] * k, z];
+      return obj([off(a, t), off(b, t), off(b, -t), off(a, -t)].map(p => [p[0], p[1]]), H + 0.2, () => {
+        let out = '';
+        for (const s of [1, -1]) {
+          const nn = [n[0] * s, n[1] * s, 0];
+          if (!vis(nn)) continue;
+          out += quad([off(a, t * s), off(b, t * s), off(b, t * s, H), off(a, t * s, H)], tone(nn, soft(BOARD)), UPX < 0.45 ? 0.3 : 0.15);
+          if (UPX < 0.22) for (let k = 1; k < Math.round(l / 0.3); k++) { const f = k / Math.round(l / 0.3); out += line([a[0] + dx * f + n[0] * t * s, a[1] + dy * f + n[1] * t * s, 0.08], [a[0] + dx * f + n[0] * t * s, a[1] + dy * f + n[1] * t * s, H - 0.05], tone(nn, soft(POST)), 0.03); }
+        }
+        out += quad([off(a, t, H), off(b, t, H), off(b, -t, H), off(a, -t, H)], snow() ? snowy('#e8e4da', 0.8) : tone([0, 0, 1], soft(BOARD)), 0.15);
+        if (UPX < 0.45) out += stick([a[0], a[1], 0], [a[0], a[1], H + 0.15], 0.07, POST);
+        return out;
+      });
+    });
+  }
+
+  /* ---- the lights house's outline on screen (see the top of this file) ---- */
+  HOME_LIGHTS = () => {
+    const h = byId.get(HOUSES.lightHouse), G = h && HOUSES.groups.find(g => g.id === h.group);
+    if (!h || !VIEW_BOX) return null;
+    const L = loc(G.frame), fp = ringOf(L, h.unit.s0, h.unit.s1, 0, G.frame.depth);
+    if (offView(fp, 0, h.ridge, 0)) return null;
+    const kx = FIG_W / VIEW_BOX[0], ky = FIG_H / VIEW_BOX[1];
+    return hull(fp.flatMap(p => [P(p[0], p[1], 0), P(p[0], p[1], h.ridge)])).map(([x, y]) => [Math.round(x * kx * 10) / 10, Math.round(y * ky * 10) / 10]);
+  };
+
   /* ---- register every group and garage as a landmark ---- */
   for (const G of HOUSES.groups) {
     const members = G.members.map(id => byId.get(id));
     LANDMARKS.push({ name: G.id, ids: members.map(h => h.building), build: () => buildGroup(G, members) });
   }
   for (const g of HOUSES.garages) LANDMARKS.push({ name: g.id, ids: [g.id], build: () => buildGarage(g) });
+  LANDMARKS.push({ name: 'fences', ids: [], build: buildFences });
 })();

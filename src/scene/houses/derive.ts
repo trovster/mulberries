@@ -2,7 +2,8 @@
    drives. Pure and deterministic; no Vite imports (tests run it in Node). */
 import type { Chimney, Confidence, Driveway, Frame, FrontGable, Garage, Group, House, HouseData, HouseForm, Opening, OpeningKind, ParkingSpot, Pt, WallOpenings } from './types.ts';
 import { SPECS, type TypeSpec } from './specs.ts';
-import { PLOTS } from './plots.ts';
+import { GARAGES, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
+import { buildGardens } from './gardens.ts';
 import { Grid, add, along, angle, ccw, centroid, dot, inRings, len, nearestOnRings, distToRing, pathLength, ribbon, rot, round, roundPt, sub, unit, ringDistance } from './geometry.ts';
 
 interface SceneBuilding { id: string; ring: Pt[]; dw?: number; obb: { c: Pt; ax: Pt; L: number; W: number }; street?: string }
@@ -89,6 +90,11 @@ export function buildInventory(scene: SceneInput): HouseData {
       if (!best || score < best.score) best = { n, score };
     }
     frontOf.set(b.id, best!.n);
+  }
+  for (const [id, like] of TURNS) {   // fronts the rule above gets wrong (docs/houses.md): the quarter turn that faces like the neighbour
+    let n = frontOf.get(id)!, best = n;
+    for (let k = 0; k < 4; k++, n = rot(n)) if (dot(n, frontOf.get(like)!) > dot(best, frontOf.get(like)!)) best = n;
+    frontOf.set(id, best);
   }
 
   /* --- groups: runs of attached footprints share one frame and one roof --- */
@@ -287,13 +293,18 @@ export function buildInventory(scene: SceneInput): HouseData {
     }
     return { drive: { id: '', houseId: extra.houseId, garageId: extra.garageId, polygon: ribbon(path, 2.8), spots, entry, path }, len: pathLength(path) };
   };
+  /** A 4.6 x 1.86 m car with a little margin fits at `c` along `hd`: no building, water, green or carriageway under it. */
+  const carClear = (c: Pt, hd: Pt): boolean => {
+    for (let i = -2; i <= 2.01; i += 0.5) for (let j = -1.2; j <= 1.21; j += 0.4) if (!grid.free(c[0] + hd[0] * i - hd[1] * j, c[1] + hd[1] * i + hd[0] * j, 0.05)) return false;
+    return true;
+  };
   const garageBuildings = scene.buildings.filter((b) => !b.dw);
   const ownersOf = new Map<string, string[]>();
+  const idOfPlot = (n: number): string => 'plot-' + String(n).padStart(2, '0');
   for (const g of garageBuildings) {
-    const near = houses.map((h) => ({ h, d: ringDistance([g.obb.c], rings.get(h.building)!) })).sort((a, b) => a.d - b.d);
-    const owners = [near[0].h.id];
-    if (near[1] && near[1].d < near[0].d + 3 && near[1].d < 12 && near[1].h.group === near[0].h.group) owners.push(near[1].h.id);
-    ownersOf.set(g.id, owners);
+    const planned = GARAGES[g.id];
+    if (planned) ownersOf.set(g.id, planned.map(idOfPlot));
+    else ownersOf.set(g.id, [houses.map((h) => ({ h, d: ringDistance([g.obb.c], rings.get(h.building)!) })).sort((a, b) => a.d - b.d)[0].h.id]);
   }
   const primary = new Map<string, string>(); // house -> garage it drives to (first garage wins)
   for (const g of garageBuildings) {
@@ -308,6 +319,7 @@ export function buildInventory(scene: SceneInput): HouseData {
     for (const n of [ax, [-ax[0], -ax[1]] as Pt]) {
       const heading: Pt = [-n[0], -n[1]];
       const spotC = add(g.obb.c, n, L / 2 + 2.45);
+      if (!carClear(spotC, n)) continue;   // the car at the door must not stand on a wall or another garage
       const r = driveFor(spotC, heading, { houseId: owner.id, garageId: g.id, big: BIG.includes(owner.houseType) });
       if (r && (!best || r.len < best.len)) best = { n, ...r };
     }
@@ -363,5 +375,6 @@ export function buildInventory(scene: SceneInput): HouseData {
   }
   for (const h of houses) if (h.garage && !h.driveway) throw new Error(h.id);
   driveways.sort((a, b) => a.id.localeCompare(b.id));
-  return { houses, groups, garages, driveways };
+  const gardens = buildGardens({ half: scene.meta.half, roads: scene.roads, paths: scene.paths, water: scene.water, lawns: scene.lawns }, houses, groups, garages, driveways);
+  return { houses, groups, garages, driveways, gardens, lightHouse: LIGHT_HOUSE };
 }

@@ -72,7 +72,7 @@ dE, dN = (o['lon'] - m['lon']) * kx, (o['lat'] - m['lat']) * ky
 a = math.radians(-m['rotation']); ca, sa = math.cos(-a), math.sin(-a)
 enu = lambda p: [round(p.x * ca - p.y * sa - dE, 1), round(p.x * sa + p.y * ca - dN, 1)]
 import re
-lines = ',\n'.join('    {"k": "lamp", "x": %s, "y": %s}' % tuple(enu(p)) for p in lamps)
+lines = ',\n'.join(['    {"k": "lamp", "x": %s, "y": %s}' % tuple(enu(p)) for p in lamps] + ['    ' + json.dumps(f) for f in C.get('furniture', []) if f['k'] != 'lamp'])   # other furniture (benches) is kept as it is
 reason = ('Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane '
           'only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the '
           'scene stops the kit adding its own every 24 m along every pedestrian route.')

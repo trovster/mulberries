@@ -8,7 +8,7 @@ import type { Driveway, HouseData } from './houses/types.ts';
 export type * from './houses/types.ts';
 
 export const inventory: HouseData = buildInventory(scene as unknown as SceneInput);
-export const { houses, groups, garages, driveways } = inventory;
+export const { houses, groups, garages, driveways, gardens, lightHouse } = inventory;
 
 /** Flattened drives for the journeys agent: every drive carries its `houseId`. */
 export const drives: Driveway[] = driveways;

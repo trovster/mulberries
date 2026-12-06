@@ -4,6 +4,7 @@ import scene from '../src/scene/scene.json' with { type: 'json' };
 import { city } from '../src/scene/city.ts';
 import { validateCity } from '../src/scene/validate.ts';
 import { streetViews as streetViewsData } from '../src/scene/cameras.ts';
+import { inAny, type Pt } from '../src/scene/journeys.ts';
 import type { City, SceneData } from '../src/scene/types.ts';
 
 const real = scene as unknown as SceneData;
@@ -109,4 +110,28 @@ test('the hedge is hawthorn: blossom, autumn and winter colours; the scene has a
   assert.ok(hedge.blossom && hedge.autumn && hedge.winter);
   for (const sp of real.species ?? []) assert.ok(city.trees!.rules!.some((r) => new RegExp(r.match, 'i').test(sp)), `no tree rule for ${sp}`);
   assert.equal(validateCity(city, real).warnings.filter((w) => /tree rule|same on screen/.test(w)).length, 0);
+});
+
+test('block paving: Walnut, Maple, Aspen and Apple Tree Lane from their ends to Mulberry Lane\'s kerb; Mulberry and Butt Lane stay tarmac', () => {
+  const sc = real as unknown as { pave: Pt[][][]; streets: { name: string; p: Pt[] }[] };
+  const lines = (name: string): Pt[][] => sc.streets.filter((s) => s.name === name).map((s) => s.p);
+  for (const name of ['Walnut Lane', 'Maple Walk', 'Aspen Lane', 'Apple Tree Lane']) {
+    for (const p of lines(name)) {
+      for (const [a, b] of [[p[0], p[1]], [p[p.length - 1], p[p.length - 2]]]) {   // 6 m in from each end, along the street
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        assert.ok(inAny([a[0] + ((b[0] - a[0]) / d) * 6, a[1] + ((b[1] - a[1]) / d) * 6], sc.pave), `${name}: no paving 6 m in from an end`);
+      }
+      const mid = p[Math.floor(p.length / 2)];
+      assert.ok(inAny(mid, sc.pave), `${name}: its middle is not block paving`);
+    }
+  }
+  for (const name of ['Mulberry Lane', 'Butt Lane']) for (const p of lines(name)) for (const q of p) assert.ok(!inAny(q, sc.pave), `${name} must stay tarmac at ${q}`);
+});
+
+test('the plot hugs the estate: every house whole with a margin, the roundabout with a short stub of Butt Lane', () => {
+  const sc = real as unknown as { meta: { half: number }; buildings: { ring: Pt[] }[]; streets: { name: string; p: Pt[] }[] };
+  const edge = (p: Pt): number => sc.meta.half - Math.max(Math.abs(p[0]), Math.abs(p[1]));
+  assert.ok(Math.min(...sc.buildings.flatMap((b) => b.ring.map(edge))) > 4, 'a building is within 4 m of the plot edge');
+  const c = sc.streets.find((s) => s.name === 'Mulberry Lane')!.p[0];
+  assert.ok(edge(c) >= 15 && edge(c) < 25, `the roundabout is ${edge(c).toFixed(1)} m from the nearest edge`);
 });

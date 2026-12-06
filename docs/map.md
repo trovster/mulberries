@@ -15,7 +15,7 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python shapely 
 
 `prepare.py` runs, in order: vendored `fetch_osm.py` (only if needed) -> `plot.py` -> tag overrides on a copy of the
 OSM extract (`data/map/osm-patched.json`) -> vendored `prep.py --drive left` (`data/map/scene.raw.json`) -> every
-correction below (including the lamps) -> asserts -> `src/scene/scene.json`. Intermediates live in `data/map/` (ignored); the vendored
+correction below (including the lamps) -> asserts -> `src/scene/scene.json`. Before prep, `osm_removals` drops OSM ways (the east footpaths and drain) from the patched copy and `osm_trims` shortens one (the north-east track). Intermediates live in `data/map/` (ignored); the vendored
 scripts in `vendor/pocket-city/scripts/` are unmodified. The script asserts that no building is cut by the square,
 no building lies outside the estate zone, "Mullberry" and grit bins/Cloverdale are absent.
 
@@ -26,17 +26,23 @@ position the corrections is not shipped (the aerial is ignored reference materia
 
 | | |
 |---|---|
-| Centre | 53.54825, -0.167662 |
-| Side | 250 m |
+| Centre | 53.548145, -0.167679 (a 0.5 m east, 11.5 m south shift of the old 53.54825, -0.167662 plot, a multiple of the house grid's 0.5 m cell) |
+| Side | 228 m (was 250 m) |
 | Rotation | -8 degrees (`meta.rotation`; what `plot.py auto` chooses: Mulberry Lane runs along the square's x axis) |
 | Driving | left (`--drive left`) |
 | OSM extract | centre 53.54765, -0.16783, 420 m (+60% margin), fetched 2026-12-05 |
 
-Why: the whole estate (every dwelling at least 8.5 m inside the edge), the northern green with its beck on the north
-and west, the basin, the eastern hedge/footpath/drain and the Butt Lane mini-roundabout all fit. Butt Lane runs off
-the west edge (about 37 m west of the roundabout) and off the south edge (about 115 m of lane, past the south-west
-houses), so cars can leave the scene along either arm. The north arm of the roundabout is a footpath, not a road (see
-corrections). Cloverdale Care Home lies 0.2 m outside the south edge, so it is not in the scene at all.
+Why: the estate, the northern green with its beck and track, the eastern hedge and the Butt Lane mini-roundabout fill the
+square with a small margin; the page fits its default zoom to `meta.size`, so the model reads about 10% larger. Every
+dwelling is more than 4 m inside the edge (a test asserts it). The binding edges are the west
+one, 17 m beyond the roundabout's centre (a 12 m stub of Butt Lane beyond the ring, enough for cars to fade out clear of
+it: `positionAt` fades the last 6 m to the edge), and the east one, which the hedge's south end sits 1.5 m inside. Butt
+Lane's south arm leaves through the south edge. Because corrections are ENU metres from a fixed origin, moving the plot
+only changes `plot`: every other scene coordinate shifts by the same vector, so the hard-coded cameras tied to a spot on
+the ground (the street, Green space and legend views in `src/scene/cameras.ts`) moved by (-0.5, +11.5) and the
+plate-centred ones (Cinematic, Bird's-eye, the social-image cameras) did not. Keep a plot move a multiple of 0.5 m: the
+house inventory routes its drives on a 0.5 m grid anchored to the plot centre, and an odd shift reroutes some of them. The
+north arm of the roundabout is a footpath, not a road (see corrections). Cloverdale Care Home lies outside the plot.
 
 ## Scene structure
 
@@ -48,14 +54,14 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 | Key | Contents |
 |---|---|
 | `buildings` | `{id, ring, holes?, kind, type, lv?, min, obb:{c,ax,L,W,fill}, street, house?, dw, estate, added?, estimated?}`. `id` is OSM `w<id>` (stable); added garages are `gwN`, `gaN`, `gsN`, `gmN`, `gpN`. `dw` = dwellings (1 per OSM house footprint, 0 for garages). No house numbers, addresses or names are carried (see Privacy below). `house` = detached / semi-detached / terraced (OSM). `obb` is the oriented bounding box (centre, long-axis unit vector, length, width). No heights or levels are mapped. |
-| `roads` | carriageway polygons (rings; `[outer, holes...]`); `paths`: pavements and footways; `walk`: empty |
-| `lawns` | `{kind, r}`: `grass` (the green), `wood`, `park`, `basin` (pale oval, added) |
-| `water` | polygons: Little Beck (north, west), the eastern drain, one OSM drain at the north-east; `quay`/`quayShade`/`shore` emptied on purpose |
+| `roads` | carriageway polygons (rings; `[outer, holes...]`); `paths`: pavements and footways; `walk`: empty; `pave`: the block-paved part of `roads`, every road except Mulberry Lane and Butt Lane (see Block paving) |
+| `lawns` | `{kind, r}`: `grass` (the green), `wood`, `park`, `basin` (pale oval, added), `verge` (added patches: Walnut junction, east strip and field, roundabout green). The kit draws every kind in the same grass colour. The house inventory treats `grass`, `wood`, `park`, `basin` as public green its drives and gardens route around, so the added patches are `verge`, which it ignores |
+| `water` | polygons: Little Beck (north only, south of the track); `quay`/`quayShade`/`shore` emptied on purpose |
 | `trees` | `[x, y, speciesIndex, heightMetres-as-string]`; `species`: `Green tree` (cluster and scattered, estimated), `Green tree (spreading)` (the lone rounded tree east of the cluster), `Hedge`, `Beck tree`, `Woodland`/`Park tree` (prep's illustrative fill outside the estate) |
-| `hedges` | polyline of the eastern hedge (`p`, `height`, `width`) for a continuous hedge mesh; the same line is also seeded with `Hedge` trees |
+| `hedges` | polylines of the eastern and western hedges (`p`, `height`, `width`) for a continuous hedge mesh (nothing draws it yet); the same lines are also seeded with `Hedge` trees |
 | `streets` | named centrelines: Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane, Walnut Lane, Butt Lane (`{name, p}`) |
 | `routes` | `{kind: ped\|car\|bike, name, p}`. Cars: 2 edge-to-edge Butt Lane trips from prep (west arm <-> south arm). Pedestrians on every pavement and footway, plus the estimated `Green walk (estimated)` across the green. Driveway journeys are for the later agents. |
-| `furniture` | 26 illustrative street lamps `{k:'lamp', x, y}` (see Street lamps); any lamp stops the kit adding its own |
+| `furniture` | 25 illustrative street lamps `{k:'lamp', x, y}` (see Street lamps; any lamp stops the kit adding its own) and one bench `{k:'bench', x, y}` in the roundabout green (the kit draws a bench along the scene's x axis with its back to +y, so it faces south and cannot turn) |
 | `centerlines` | prep's lane line (Butt Lane only); `markings`, `pois`, `boats`, `sand`, `rails`: empty |
 | `corrections` | provenance list of every correction applied, with `estimated` flags |
 
@@ -64,8 +70,14 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 - **Name**: way 473308285 "Mullberry Lane" -> "Mulberry Lane" (applied to the OSM copy so every street name, route and
   centreline carries it). The `addr:street` tag is only used to give each building its street name, spelt Mulberry Lane.
 - **Roads that are footpaths**: ways 83290045 (the lane north of the roundabout and the track along the green's north
-  edge; aerial shows a ~3 m track, the neighbouring ways are Laceby Footpath 110), 586063896, 586063897, 1290946578
-  (Footpath 110 at the north-east corner) were `highway=unclassified` and drawn as 7 m roads; now 3 m footways.
+  edge; aerial shows a ~3 m track, the neighbouring ways are Laceby Footpath 110), 1290946578 (Footpath 110 at the
+  north-east corner) were `highway=unclassified` and drawn as 7 m roads; now 3 m footways (586063896 and 586063897 were
+  too, see the next item).
+- **East side cleared** (owner's brief): `osm_removals` drops the footpath under the eastern hedge (798750151), the
+  footpaths beyond it at the north-east (586063897 east, 1188508586 north, 586063896 the outer half of the diagonal) and
+  the OSM drain across that corner (586063898); the `drain-east` water is gone. The hedge stays. `osm_trims` cuts the
+  north-east diagonal track (1290946578 plus 586063896, 42.4 m) to 21.2 m, half way up the diagonal. The ground it
+  frees is grass (below).
 - **Removed buildings** (non-estate, outside the estate zone polygon): w404269383 (house/outbuilding on Butt Lane, 35
   m²), w1362922958 (shed, 33 m²), w1362922961 (outbuilding, 140 m²), w1362922962 (kennels, 202 m²;
   the first three are the plots west of Butt Lane). Cloverdale Care Home (w670995797) is explicitly listed for removal;
@@ -74,10 +86,27 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
 - **Water-treatment/pumping block**: not mapped as a building in OSM (the green's outline simply wraps round it), so
   nothing needed removing; a grass patch (`pump-fill`) fills the notch so the green is continuous. No grit bins are in
   the scene (OSM has one far outside the plot; prep does not draw them).
-- **Little Beck**: added as water along the north edge (3.0 m) and the west edge (2.4 m) of the green, estimated from
-  the aerial; **Eastern drain** 1.6 m beside the eastern footpath. Water is cut out of lawns and pavements. Beck-side
-  scrub: 32 `Beck tree`s along the west bank and at the north-east corner.
-- **Eastern hedge**: 76 small `Hedge` trees (3.2 m, 2.4 m apart) between the footpath and the drain, plus `scene.hedges`.
+- **Little Beck**: one 3.0 m channel, `beck-north`, along the green's north edge 4.3 m south of the track, between the
+  track and the green (it had been drawn north of the track), estimated from the aerial. The west beck and the eastern
+  drain are removed on the owner's instruction. Water is cut out of lawns and pavements. The scrub and tree belt on the
+  west bank stays (the `beck-west-scrub` belt of `Beck tree`s, now without a channel) and a few bushes sit at the
+  north-east corner, south of the beck's end.
+- **Eastern hedge**: small `Hedge` trees (3.2 m, 2.4 m apart) down the east edge, plus `scene.hedges`. **Western hedge**
+  (`hedge-west`): a lower, bushier row (about 2.4 m, 1.25 m apart) just inside the back of Butt Lane's east footway, from
+  the angled house to the south edge, skipping Aspen Lane's carriageway where it meets the footway. Both lines are
+  estimated.
+- **Grass patches** (`lawns`, kind `verge`, all estimated): `walnut-junction` (the leftover patch between Mulberry Lane
+  and Walnut Lane at the junction, as far as the first houses), `east-strip` (from the easternmost houses' rear
+  boundaries, 95 m east of the origin beside Mulberry Lane and 87 m beside the Apple Tree Lane stub, to the plot edge)
+  with `east-field` (the corner beyond the hedge north of it) and `roundabout-green` (the open ground by the angled house
+  at the roundabout, between the two footways, the garage to the east and the house to the south; the bench stands in
+  its middle). Houses, gardens, fences, roads and footways are drawn over them.
+- **Maple Walk corner** (`road_joins`): Maple Walk and Aspen Lane are two OSM ways meeting at one node (a 60 degree
+  bend). Each ended in a flat cap, which left a notch in the carriageway's outer corner (a stepped kerb), a footway that
+  stopped in a point and a jagged kerb line. A disc at the node of the carriageway's half-width (3.5 m) and the
+  footway's outer edge (5.3 m), unioned into `roads` and `paths`, rounds it as a single way would. The same flat-cap
+  notch where Apple Tree Lane (7 m) turns into its 4.2 m service stub got a 2.1 m disc. The junction with Mulberry Lane
+  was inspected from three yaws and is clean.
 - **Green space**: tree cluster (13 slender broadleaf, 10-12.4 m, centre ENU (-39, 49), radius 7.5 m) after the Street
   View from Walnut Lane; 9 scattered trees (a lone spreading tree (species `Green tree (spreading)`) east of the cluster, saplings by the pump compound,
   young trees on the green). All `estimated`. Pale oval basin added as a `basin` lawn. A pedestrian route across the
@@ -214,7 +243,7 @@ Street centrelines in the scene: Mulberry Lane (187 m), Maple Walk (59 m), Aspen
 
 The kit puts a lamp every 24 m along every pedestrian route when a scene has no mapped lamps. Here that would light the
 green's north track, the north footway and the walk across the green, none of which are lit, so the lamps are explicit:
-26 slim columns in `scene.furniture` (`{k: 'lamp', x, y}`), which makes the kit skip its automatic ones. They stand at the
+25 slim columns in `scene.furniture` (`{k: 'lamp', x, y}`), which makes the kit skip its automatic ones. They stand at the
 back of the footway on the five estate streets and the Butt Lane approach only, about 27 m apart, alternating sides where
 both sides have a footway, and clear of drive mouths (checked against the derived driveways), junction corners and the
 mini-roundabout. **They are illustrative, not surveyed**; the real lamp positions are unknown.
@@ -222,7 +251,7 @@ mini-roundabout. **They are illustrative, not surveyed**; the real lamp position
 The positions live in `tools/map/corrections.json` (`furniture`, ENU like every other correction) and `prepare.py` only
 converts them and asserts each is on a footway and outside every building. `tools/map/lamps.py` proposes them from the
 `streets` centrelines and footway polygons in `scene.json`; it needs `data/map/drives.json` (drives dumped from the
-inventory, ignored) and rewrites only the `furniture` block. Re-run it only if streets, footways or houses move:
+inventory, ignored) and rewrites only the lamps in the `furniture` block (the bench is kept). Re-run it only if streets, footways or houses move:
 
 ```sh
 node -e "import('./src/scene/houses.ts').then(({driveways}) => require('node:fs').writeFileSync('data/map/drives.json', JSON.stringify(driveways.map(d => ({id: d.houseId, polygon: d.polygon})))))"
@@ -243,5 +272,6 @@ house-number tags are used while preparing only to confirm the dwelling count.
 - Little Beck's exact channel, the beck-side scrub width and the hedge line are indicative.
 - The garages' footprints and angles are guesses; whether a given roof is a garage or part of a house is a judgement.
 - The woodland across Butt Lane (west) and the allotment strip are prep's illustrative fill of OSM wood polygons.
-- Street lamp positions are illustrative (see above).
+- Street lamp positions are illustrative (see above). So are the bench, the grass patches, the west hedge and the position of the Maple Walk bend's rounding; the bench's facing (south) is the kit's, not a choice.
+- The block paving on the four spur streets is the owner's description of Walnut Lane applied to all of them, not a survey of each.
 - OSM has no building heights, storeys or roof shapes here: all of that is for the house inventory.

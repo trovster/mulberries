@@ -80,40 +80,24 @@ if (JD) {
   cityGround = function () { return groundBase() + jRoundabout(); };
 }
 
-/* ---------- 2b. Walnut Lane: herringbone block paving ----------
+/* ---------- 2b. block-paved streets: herringbone block paving ----------
    docs/research.md section 5: Walnut Lane is grey herringbone block paving with a red-brown edge course and a grey kerb
-   (Street View, trees.png). The kit paints every carriageway as tarmac in one polygon, so this wraps the kit's ground ink
-   (paintGroundInk, drawn after the road fill and before markings, shadows and cars) and repaints just the part of the
-   road within reach of the Walnut Lane centreline: a flat block-grey tint at any zoom, the herringbone and the joints of
-   the edge course only when the camera is close (UPX < .3). Other streets stay tarmac (nothing verifies them otherwise). */
-const WL = (() => {
-  const st = SCENE.streets.find(s => s.name === 'Walnut Lane');
-  if (!st) return null;
-  // Start at the Mulberry Lane junction mouth (y > -20): below that the centreline runs inside Mulberry Lane's tarmac.
-  let p = st.p.filter(q => q[1] > -20);
-  const first = st.p[st.p.indexOf(p[0]) - 1];
-  if (first) { const t = (-20 - first[1]) / (p[0][1] - first[1]); p = [[first[0] + (p[0][0] - first[0]) * t, -20], ...p]; }
-  const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-  const last = dir(p[p.length - 2], p[p.length - 1]);
-  p = p.concat([[p[p.length - 1][0] + last[0], p[p.length - 1][1] + last[1]]]);   // a metre past the end so the dead end is covered
-  const hw = 4.1, left = [], right = [];   // the carriageway is 7 m wide
-  p.forEach((q, i) => {
-    const a = dir(p[Math.max(0, i - 1)], q), b = dir(q, p[Math.min(p.length - 1, i + 1)]);
-    let n = [-(a[1] + b[1]), a[0] + b[0]]; const l = Math.hypot(...n) || 1; n = [n[0] / l, n[1] / l];
-    const k = hw / Math.max(.5, n[0] * -a[1] + n[1] * a[0]);   // mitre
-    left.push([q[0] + n[0] * k, q[1] + n[1] * k]); right.push([q[0] - n[0] * k, q[1] - n[1] * k]);
-  });
-  return { strip: left.concat(right.reverse()) };
-})();
-const WL_BLOCK = '#9a958a', WL_JOINT = '#837f76', WL_COURSE = '#a2634c', WL_KERB = '#898c8c';   // research section 4 samples: #9a958a herringbone, red-brown course, grey kerb
-const WL_TILES = new Map();
+   (Street View, trees.png); the other estate streets are specified the same way (the design and access statement calls the
+   spur roads block paving). Mulberry Lane and Butt Lane stay tarmac. The kit paints every carriageway as tarmac in one
+   polygon, so this wraps the kit's ground ink (paintGroundInk, drawn after the road fill and before markings, shadows and
+   cars) and repaints just SCENE.pave: the road polygons minus Mulberry Lane's and Butt Lane's carriageways, cut by
+   tools/map/prepare.py, so a side road is paved from Mulberry Lane's kerb line and a dead end to its last metre. A flat
+   block-grey tint at any zoom, the herringbone and the joints of the edge course only when the camera is close (UPX < .3). */
+const PAVED = SCENE.pave && SCENE.pave.length ? SCENE.pave : null;
+const PV_BLOCK = '#9a958a', PV_JOINT = '#837f76', PV_COURSE = '#a2634c', PV_KERB = '#898c8c';   // research section 4 samples: #9a958a herringbone, red-brown course, grey kerb
+const PV_TILES = new Map();
 /* one seamless 8 x 8 cell tile of 90-degree herringbone: blocks of 2 x 1 cells, c px a cell */
-function wlTile(c, snow) {
-  const key = c + (snow ? 's' : ''), hit = WL_TILES.get(key); if (hit) return hit;
+function pvTile(c, snow) {
+  const key = c + (snow ? 's' : ''), hit = PV_TILES.get(key); if (hit) return hit;
   const N = 8, S = N * c, cv = new OffscreenCanvas(S, S), g = cv.getContext('2d');
-  const sn = x => snow ? mix(x, '#f6f8fb', .3) : x, base = sn(WL_BLOCK);
+  const sn = x => snow ? mix(x, '#f6f8fb', .3) : x, base = sn(PV_BLOCK);
   const tones = [mix(base, '#ffffff', .1), base, mix(base, '#6b675e', .13), mix(base, '#c9a98a', .1)];
-  g.fillStyle = sn(WL_JOINT); g.fillRect(0, 0, S, S);
+  g.fillStyle = sn(PV_JOINT); g.fillRect(0, 0, S, S);
   const j = Math.max(.7, c * .12);
   let k = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -122,33 +106,31 @@ function wlTile(c, snow) {
     g.fillStyle = tones[Math.floor(rnd(k++ * 2.37 + .3) * 4) % 4];
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) g.fillRect(x * c + ox + j / 2, y * c + oy + j / 2, w * c - j, h * c - j);
   }
-  WL_TILES.set(key, cv); return cv;
+  PV_TILES.set(key, cv); return cv;
 }
-function wlPave(ctx) {
+function pavedStreets(ctx) {
   const snow = !!SEASON.snow, sn = (x, k = .3) => snow ? mix(x, '#f6f8fb', k) : x;
   const X = Dv(1, 0, 0), Y = Dv(0, 1, 0), o = P(0, 0, 0), fine = UPX < .3;
   ctx.save(); ctx.transform(...X, ...Y, ...o);
-  ctx.beginPath(); for (const rings of SCENE.roads) for (const r of rings) { ctx.moveTo(...r[0]); for (let i = 1; i < r.length; i++) ctx.lineTo(...r[i]); ctx.closePath(); }
+  ctx.beginPath(); for (const rings of PAVED) for (const r of rings) { ctx.moveTo(...r[0]); for (let i = 1; i < r.length; i++) ctx.lineTo(...r[i]); ctx.closePath(); }
   ctx.clip('evenodd');
-  ctx.beginPath(); WL.strip.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath();
-  ctx.clip();
-  ctx.fillStyle = sn(WL_BLOCK); const R = HALF + 4; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+  ctx.fillStyle = sn(PV_BLOCK); const R = HALF + 4; ctx.fillRect(-R, -R, 2 * R, 2 * R);
   if (fine) {   // the herringbone: a cell is .26 m, drawn rotated 45 degrees so the chevrons run along the lane
     const cell = .26, c = Math.max(4, Math.min(24, Math.ceil(cell * 1.6 / UPX)));
     ctx.save(); ctx.rotate(Math.PI / 4); ctx.scale(cell / c, cell / c);
-    ctx.fillStyle = ctx.createPattern(wlTile(c, snow), 'repeat'); const Q = R * 1.5 * c / cell; ctx.fillRect(-Q, -Q, 2 * Q, 2 * Q); ctx.restore();
+    ctx.fillStyle = ctx.createPattern(pvTile(c, snow), 'repeat'); const Q = R * 1.5 * c / cell; ctx.fillRect(-Q, -Q, 2 * Q, 2 * Q); ctx.restore();
   }
   // the edge course (inside the kerb line) and the grey kerb, along both edges of the carriageway
   const edge = () => { for (const rings of SCENE.roads) for (const r of rings) { ctx.beginPath(); ctx.moveTo(...r[0]); for (const q of r.slice(1)) ctx.lineTo(...q); ctx.closePath(); ctx.stroke(); } };
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = sn(WL_COURSE); ctx.lineWidth = .9; edge();   // clipped to the road, so about .45 m shows
-  if (fine) { ctx.strokeStyle = sn(mix(WL_COURSE, '#4a2b22', .35)); ctx.lineWidth = .9; ctx.setLineDash([.025, .175]); edge(); ctx.setLineDash([]); }
-  ctx.strokeStyle = sn(WL_KERB, .45); ctx.lineWidth = .24; edge();
+  ctx.strokeStyle = sn(PV_COURSE); ctx.lineWidth = .9; edge();   // clipped to the road, so about .45 m shows
+  if (fine) { ctx.strokeStyle = sn(mix(PV_COURSE, '#4a2b22', .35)); ctx.lineWidth = .9; ctx.setLineDash([.025, .175]); edge(); ctx.setLineDash([]); }
+  ctx.strokeStyle = sn(PV_KERB, .45); ctx.lineWidth = .24; edge();
   ctx.restore();
 }
-if (WL) {
+if (PAVED) {
   const groundInkBase = paintGroundInk;
-  paintGroundInk = function (ctx) { groundInkBase(ctx); wlPave(ctx); };
+  paintGroundInk = function (ctx) { groundInkBase(ctx); pavedStreets(ctx); };
 }
 
 /* ---------- 3. cars ---------- */

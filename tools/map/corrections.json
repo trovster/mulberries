@@ -6,8 +6,8 @@
   "fetch": { "lat": 53.54765, "lon": -0.16783, "size": 420, "reason": "OSM extract centred on the OSM link in DOCS.md; 420 m plus 60% margin comfortably covers every candidate plot." },
 
   "plot": {
-    "lat": 53.54825, "lon": -0.167662, "size": 250, "rotate": -8,
-    "reason": "Rotation -8 (what plot.py 'auto' picks) turns the square to follow Mulberry Lane. Centre/size chosen so the whole estate, the northern green with its beck, the eastern hedge and the Butt Lane mini-roundabout with stubs of Butt Lane fit with margin, while keeping most of Cloverdale Care Home out."
+    "lat": 53.54814638, "lon": -0.16767871, "size": 228, "rotate": -8,
+    "reason": "Rotation -8 (what plot.py 'auto' picks) turns the square to follow Mulberry Lane. Tightened from 250 m (centre 53.54825, -0.167662, i.e. 0.5 m east and 11.5 m south in the old scene frame, a multiple of the house grid's 0.5 m cell; every hard-coded scene-coordinate camera moved by that offset) so the estate, the northern green, the north beck and track, and the eastern hedge fill it with a small margin. Binding edges: west, 17 m beyond the mini-roundabout's centre (a short stub of Butt Lane, enough for cars to fade out clear of the ring) and east, the hedge's south end 1.5 m inside the edge. Every house stays whole; the south edge clears the south-west house by about 9 m."
   },
 
   "prep": { "drive": "left" },
@@ -18,6 +18,18 @@
     { "ref": "way/586063896", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 (bridge over the drain) at the north-east corner; mapped highway=unclassified so prep drew a 7 m road. It is a footpath." },
     { "ref": "way/586063897", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 continuing north-east from the green; same reason." },
     { "ref": "way/1290946578", "set": { "highway": "footway", "width": "3" }, "reason": "Laceby Footpath 110 at the north-east corner of the green; same reason." }
+  ],
+
+  "osm_removals": [
+    { "ref": "way/798750151", "reason": "Footpath along the foot of the eastern hedge (it runs under the hedge, from the north-east corner south past the estate). Owner: the dirt path on the east side goes; the ground beside the hedge becomes a grass strip (lawn east-strip). Estimated from the owner's brief, not from a survey." },
+    { "ref": "way/586063897", "reason": "Footpath 110 running east from the north-east corner, beyond the eastern hedge. Owner: no tracks east of the hedge." },
+    { "ref": "way/1188508586", "reason": "Footpath running north from the north-east corner, beyond the eastern hedge. Owner: no tracks east of the hedge." },
+    { "ref": "way/586063896", "reason": "Outer half of the diagonal track at the north-east corner (the half that crossed the drain on a bridge). The inner half stays, see osm_trims." },
+    { "ref": "way/586063898", "reason": "OSM drain crossing the north-east corner beyond the eastern hedge. Owner: no stream on the east side." }
+  ],
+
+  "osm_trims": [
+    { "ref": "way/1290946578", "drop": 3.87, "reason": "The diagonal track at the north-east corner (this way plus way/586063896) is 42.4 m long from the hedge-corner junction; it now ends 21.2 m along, 50% of the way up the diagonal, as the owner asked. The way is 25.1 m long and runs outer end first, so its first 3.87 m go." }
   ],
 
   "_name_fixes_text": "Any remaining 'Mullberry' string in the finished scene is an error; prepare.py asserts none exists.",
@@ -34,18 +46,19 @@
   "water": [
     {
       "id": "beck-north", "name": "Little Beck", "width": 3.0, "estimated": true,
-      "p": [[-62, 126], [-30, 116], [20, 100], [70, 83], [103, 72]],
-      "reason": "Little Beck runs along the north edge of the green, immediately north of the track (aerial: dark trench beside the track). OSM only maps a far-off drain here. 3 m wide: a narrow beck."
+      "p": [[-58, 115], [-30, 107.5], [20, 90.8], [70, 74.2], [107, 62]],
+      "reason": "Little Beck runs along the north edge of the green, immediately SOUTH of the track, between the track and the green (owner's correction: it had been drawn north of the track). Centreline 4.3 m south of the track's, 3 m wide: a narrow beck. OSM only maps a far-off drain here. The old west beck (beck-west) and eastern drain (drain-east) are gone, on the owner's instruction."
+    }
+  ],
+
+  "road_joins": [
+    {
+      "id": "maple-aspen-bend", "node": 4678316023, "road_r": 3.5, "path_r": 5.3, "estimated": true,
+      "reason": "Maple Walk and Aspen Lane are two OSM ways that meet at one node, a 60 degree bend with no junction. Each ends in a flat cap, so the carriageway had a notch on the outside of the corner (a sharp step in the kerb), the footway stopped short with a pointed end, and the kerb line jogged. A disc at the shared node of the carriageway's half-width (3.5 m) and the footway's outer edge (5.3 m) rounds it as a single way would. Fixes the 'road needs fixing on the Maple Walk corner' report."
     },
     {
-      "id": "beck-west", "name": "Little Beck", "width": 2.4, "estimated": true,
-      "p": [[-66, 128], [-70, 90], [-75, 50], [-78, 18], [-80, 4]],
-      "reason": "Little Beck continues down the west edge of the green, between the lane and the green, in the scrub/tree strip, and joins the roundabout area. Visible in the aerial as a dark channel with scrub."
-    },
-    {
-      "id": "drain-east", "name": "Eastern drain", "width": 1.6, "estimated": true,
-      "p": [[119, 62], [114, 17], [118, -48], [111, -128]],
-      "reason": "Narrow drain along the eastern hedge, just east of the public footpath (aerial: thin pale water line). Not in OSM."
+      "id": "apple-service-bend", "node": 4678316020, "road_r": 2.1, "path_r": 2.1, "estimated": true,
+      "reason": "Apple Tree Lane (7 m) turns north into its service stub (4.2 m) at one shared node: the same flat-cap notch on the outside of the corner. Rounded with a disc of the stub's half-width."
     }
   ],
 
@@ -54,6 +67,11 @@
       "id": "hedge-east", "name": "Eastern hedge", "spacing": 2.4, "height": 3.2, "estimated": true,
       "p": [[113, 64], [109, 17], [113, -48], [106, -128]],
       "reason": "Dense hedge/scrub belt down the east edge, between the public footpath and the drain (aerial: continuous dark mottled band ~8 m wide). Drawn as a close row of small 'Hedge' trees and also exported under scene.hedges as a polyline for a continuous hedge mesh."
+    },
+    {
+      "id": "hedge-west", "name": "Western hedge", "spacing": 1.25, "height": 2.4, "estimated": true,
+      "p": [[-82.1, -22.6], [-87.7, -56.2], [-93.5, -90.7]],
+      "reason": "Low bushy hedge row along the estate's west boundary, just inside the back of Butt Lane's east footway, between the footway and the westernmost houses and gardens (owner's brief). Same drawing as hedge-east but lower (about 2.4 m) and closer-set; it skips Aspen Lane's carriageway where that meets Butt Lane's footway. Line and species are estimated, not surveyed."
     }
   ],
 
@@ -84,8 +102,8 @@
     },
     {
       "id": "beck-ne-scrub", "species": "Beck tree", "spacing": 5, "height": [3.5, 5.5], "estimated": true, "seed": 9,
-      "p": [[88, 76], [100, 68], [108, 62]],
-      "reason": "Bushes where the beck meets the eastern hedge at the north-east corner (aerial)."
+      "p": [[90, 60], [99, 57], [108, 57]],
+      "reason": "Bushes where the beck meets the eastern hedge at the north-east corner (aerial); moved south of the beck, along with it, when the beck was moved south of the track."
     }
   ],
 
@@ -99,36 +117,56 @@
       "id": "basin", "kind": "basin", "estimated": true,
       "ring": [[56, 62], [60, 69], [70, 75], [82, 76], [92, 73], [95, 66], [90, 58], [78, 52], [66, 52], [58, 56]],
       "reason": "The pale oval attenuation basin (dry tufted grass) at the north-east of the green; OSM does not map it. Exported as a lawn of kind 'basin' so it can be drawn paler than the green."
+    },
+    {
+      "id": "walnut-junction", "kind": "verge", "estimated": true,
+      "ring": [[-41, -2], [-37, 10], [-31, 22], [-19, 33], [-14, 29], [-14, -8], [-23, -6]],
+      "reason": "The small leftover patch where Walnut Lane leaves Mulberry Lane: between the two roads and the first houses east of the junction (their drives and front gardens are drawn over it). Owner: it is a green space. Kind 'verge' draws as grass but, unlike 'grass', does not make the house inventory route drives and garden edges around it."
+    },
+    {
+      "id": "east-strip", "kind": "verge", "estimated": true,
+      "ring": [[95, 42], [150, 42], [150, -140], [87, -140], [87, -28], [95, -28]],
+      "reason": "Grass strip along the east edge of the estate, from the easternmost houses' rear boundaries (it starts 95 m east of the origin beside Mulberry Lane, under the easternmost houses' gardens, and 87 m, the service stub's east kerb, at the Apple Tree Lane end; houses, gardens, roads and footways are drawn over it) to the plot edge. It takes the ground left when the footpath and drain beside the eastern hedge were removed. Owner: green space between the houses and the bushes."
+    },
+    {
+      "id": "east-field", "kind": "verge", "estimated": true,
+      "ring": [[113, 42], [150, 42], [150, 140], [113, 140]],
+      "reason": "Grass beyond the eastern hedge in the north-east corner, so the strip beside the hedge (east-strip) runs on to the north-east corner instead of stopping at a beige patch. With the drain and the footpaths there gone, it is open field; the unmade track end stays on it."
+    },
+    {
+      "id": "roundabout-green", "kind": "verge", "estimated": true,
+      "ring": [[-88, -6], [-80, -3], [-60, 0], [-60, -21], [-62.5, -24.5], [-74.6, -30.3], [-88, -30.3]],
+      "reason": "The open ground inside the estate beside the Butt Lane roundabout, between Butt Lane's footway, Mulberry Lane's footway, the garage to the east and the angled house to the south (its edge on the house side is the angled house's fence line). Owner: make it a green space with a bench in the middle."
     }
   ],
 
   "furniture": [
-    {"k": "lamp", "x": -79.4, "y": 3.3},
-    {"k": "lamp", "x": -55.9, "y": 5.7},
+    {"k": "lamp", "x": -79.4, "y": 3.4},
+    {"k": "lamp", "x": -56.0, "y": -3.8},
     {"k": "lamp", "x": -30.4, "y": 0.5},
     {"k": "lamp", "x": -4.7, "y": -16.0},
     {"k": "lamp", "x": 23.8, "y": -13.7},
-    {"k": "lamp", "x": 51.8, "y": -21.0},
-    {"k": "lamp", "x": 73.6, "y": -36.6},
-    {"k": "lamp", "x": -23.4, "y": -57.0},
+    {"k": "lamp", "x": 49.9, "y": -20.5},
+    {"k": "lamp", "x": 76.1, "y": -27.3},
+    {"k": "lamp", "x": -32.8, "y": -53.1},
     {"k": "lamp", "x": -23.4, "y": -32.0},
-    {"k": "lamp", "x": -80.3, "y": -44.2},
-    {"k": "lamp", "x": -75.0, "y": -67.0},
-    {"k": "lamp", "x": -47.0, "y": -61.0},
-    {"k": "lamp", "x": 75.1, "y": -73.5},
+    {"k": "lamp", "x": -80.2, "y": -44.2},
+    {"k": "lamp", "x": -71.1, "y": -67.9},
+    {"k": "lamp", "x": -47.6, "y": -70.6},
+    {"k": "lamp", "x": 74.5, "y": -83.0},
     {"k": "lamp", "x": 48.1, "y": -71.7},
-    {"k": "lamp", "x": 26.0, "y": -61.7},
+    {"k": "lamp", "x": 26.2, "y": -65.7},
     {"k": "lamp", "x": 34.6, "y": -35.3},
-    {"k": "lamp", "x": -22.4, "y": 23.2},
+    {"k": "lamp", "x": -22.5, "y": 23.3},
     {"k": "lamp", "x": -3.6, "y": 44.8},
-    {"k": "lamp", "x": 24.3, "y": 47.9},
+    {"k": "lamp", "x": 23.6, "y": 38.4},
     {"k": "lamp", "x": 51.5, "y": 44.4},
     {"k": "lamp", "x": 76.6, "y": 30.5},
-    {"k": "lamp", "x": -105.4, "y": 17.4},
-    {"k": "lamp", "x": -96.1, "y": -12.3},
-    {"k": "lamp", "x": -99.8, "y": -32.4},
-    {"k": "lamp", "x": -104.5, "y": -57.3},
-    {"k": "lamp", "x": -95.2, "y": -85.9}
+    {"k": "lamp", "x": -102.9, "y": -0.3},
+    {"k": "lamp", "x": -83.4, "y": -18.3},
+    {"k": "lamp", "x": -101.9, "y": -42.7},
+    {"k": "lamp", "x": -106.3, "y": -69.7},
+    {"k": "bench", "x": -72.5, "y": -18, "estimated": true, "reason": "Bench in the middle of the roundabout-green lawn, facing south (the kit draws a bench along the scene's x axis, back to the north, so it cannot turn). Owner's brief; position estimated."}
   ],
   "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway on the five estate streets and Butt Lane only, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
 
@@ -143,349 +181,454 @@
 
   "add_buildings": [
     {
-      "id": "gw1",
+      "id": "gp3",
       "type": "garage",
       "centre": [
-        -10.1,
-        22.1
+        -76.3,
+        -34.6
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 115.66,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-03 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gp1",
+      "type": "garage",
+      "centre": [
+        -46.3,
+        -21
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 172.41,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-04 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm6",
+      "type": "garage",
+      "centre": [
+        -46.8,
+        -33.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 179.68,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-05 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm7",
+      "type": "garage",
+      "centre": [
+        -43.9,
+        -46.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 179.18,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-06 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gp2",
+      "type": "garage",
+      "centre": [
+        -49.7,
+        -46.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 90.8,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-07 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm8",
+      "type": "garage",
+      "centre": [
+        -38.7,
+        -86.8
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 97.15,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-14 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm9",
+      "type": "garage",
+      "centre": [
+        -19.9,
+        -90.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 98.61,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-16 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm3",
+      "type": "garage",
+      "centre": [
+        -6.3,
+        -48.7
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 175.57,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-18 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm10",
+      "type": "garage",
+      "centre": [
+        -5.4,
+        -35.2
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 163.69,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-20 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm1",
+      "type": "garage",
+      "centre": [
+        -3.5,
+        -25.7
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 71.79,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-21 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm2",
+      "type": "garage",
+      "centre": [
+        9.4,
+        -37.2
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 90.05,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-24 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm4",
+      "type": "garage",
+      "centre": [
+        14.6,
+        -49.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 178.81,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-26 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm5",
+      "type": "garage",
+      "centre": [
+        8.5,
+        -65.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 179.12,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-27 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gs1",
+      "type": "garage",
+      "centre": [
+        9.2,
+        -100.4
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 178.85,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-30 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gs2",
+      "type": "garage",
+      "centre": [
+        44.2,
+        -97.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 87.65,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-32 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gs3",
+      "type": "garage",
+      "centre": [
+        84.3,
+        -103.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 177.63,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-34 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga2",
+      "type": "garage",
+      "centre": [
+        53.9,
+        -46.2
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 168.43,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-35 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga1",
+      "type": "garage",
+      "centre": [
+        54.3,
+        -39.7
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 78.43,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-36 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga3",
+      "type": "garage",
+      "centre": [
+        53,
+        -53.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 83.07,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-37 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga4",
+      "type": "garage",
+      "centre": [
+        52.1,
+        -65.3
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 83.07,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-38 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga6",
+      "type": "garage",
+      "centre": [
+        56.8,
+        -58.8
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 85.07,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-39 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga7",
+      "type": "garage",
+      "centre": [
+        58.7,
+        -53.5
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 175.07,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-40 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "ga5",
+      "type": "garage",
+      "centre": [
+        75.1,
+        -55.6
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 179.29,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-42 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gm11",
+      "type": "garage",
+      "centre": [
+        -14,
+        10
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 76.15,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-59 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+    },
+    {
+      "id": "gw1",
+      "type": "garage",
+      "centre": [
+        -7.6,
+        23
+      ],
+      "size": [
+        5.2,
+        3.4
+      ],
+      "angle": 116.15,
+      "estimated": true,
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-60 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gw2",
       "type": "garage",
       "centre": [
         6.6,
-        20.3
+        22.1
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 93.27,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-61 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gw3",
       "type": "garage",
       "centre": [
-        24.6,
-        15.6
+        25.7,
+        24.8
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 75.15,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-63 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gw4",
       "type": "garage",
       "centre": [
-        41.8,
-        11.8
+        44.3,
+        15.2
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 75.15,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-64 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gw5",
       "type": "garage",
       "centre": [
-        61.1,
-        6.2
+        63.8,
+        10.8
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 85.16,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-67 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     },
     {
       "id": "gw6",
       "type": "garage",
       "centre": [
-        85.1,
-        2.8
+        85.8,
+        4
       ],
       "size": [
         5.2,
         3.4
       ],
-      "angle": -9,
+      "angle": 95.78,
       "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (rear of Walnut Lane houses, between Walnut Lane and Mulberry Lane). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga1",
-      "type": "garage",
-      "centre": [
-        39.8,
-        -35.6
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga2",
-      "type": "garage",
-      "centre": [
-        58.6,
-        -41.0
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga3",
-      "type": "garage",
-      "centre": [
-        56.5,
-        -47.1
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga4",
-      "type": "garage",
-      "centre": [
-        39.1,
-        -54.0
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga5",
-      "type": "garage",
-      "centre": [
-        63.0,
-        -56.5
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga6",
-      "type": "garage",
-      "centre": [
-        58.3,
-        -66.3
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "ga7",
-      "type": "garage",
-      "centre": [
-        39.1,
-        -67.0
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (court inside the Apple Tree Lane loop). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gs1",
-      "type": "garage",
-      "centre": [
-        26.1,
-        -100.3
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gs2",
-      "type": "garage",
-      "centre": [
-        41.6,
-        -102.4
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gs3",
-      "type": "garage",
-      "centre": [
-        69.1,
-        -104.6
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (south of Apple Tree Lane houses). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gm1",
-      "type": "garage",
-      "centre": [
-        2.6,
-        -25.8
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gm2",
-      "type": "garage",
-      "centre": [
-        5.9,
-        -35.9
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gm3",
-      "type": "garage",
-      "centre": [
-        -1.7,
-        -51.5
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gm4",
-      "type": "garage",
-      "centre": [
-        4.8,
-        -51.5
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gm5",
-      "type": "garage",
-      "centre": [
-        3.7,
-        -68.1
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (east of Maple Walk). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gp1",
-      "type": "garage",
-      "centre": [
-        -55.8,
-        -15.0
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (Aspen Lane court). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
-    },
-    {
-      "id": "gp2",
-      "type": "garage",
-      "centre": [
-        -54.5,
-        -48.4
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 81,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof visible in the aerial, not mapped in OSM (Aspen Lane court). Footprint size and angle estimated; position +/-3 m (tilted imagery)."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-69 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
     }
   ],
 

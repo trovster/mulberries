@@ -135,7 +135,7 @@ export const city: City = {
   legend: [
     { name: 'Homes', source: 'OpenStreetMap · planning', count: '68', icon: 'buildings', camera: legendCameras.homes },
     { name: 'Streets', source: 'OpenStreetMap', count: '6', icon: 'streets', camera: legendCameras.streets },
-    { name: 'Trees and green space', source: 'OpenStreetMap · estimated', count: '142', icon: 'trees', camera: legendCameras.trees },
+    { name: 'Trees and green space', source: 'OpenStreetMap · estimated', count: '174', icon: 'trees', camera: legendCameras.trees },
     { name: 'Little Beck', source: 'OpenStreetMap · estimated', count: '', icon: 'water', camera: legendCameras.beck },
   ],
 
@@ -155,7 +155,7 @@ export const city: City = {
     },
     {
       title: 'Streets and surfaces',
-      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways; the spur roads are specified in block paving. Only Walnut Lane is drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb, from the street photo; the other carriageways are drawn as tarmac because no photo or plan shows them otherwise.',
+      text: 'Mulberry Lane, Maple Walk, Aspen Lane, Apple Tree Lane and Walnut Lane reach Butt Lane at one mini roundabout. The main road is tarmac with pale kerbs and tarmac footways; the spur roads are specified in block paving. Walnut Lane, Maple Walk, Aspen Lane and Apple Tree Lane are drawn that way, as grey herringbone block paving with a red-brown edge course and a grey kerb (the colours come from the Walnut Lane street photo); Mulberry Lane and Butt Lane stay tarmac.',
       links: [{ label: 'Design and access statement', url: planning }],
     },
     {
@@ -190,7 +190,7 @@ export const city: City = {
     },
     {
       title: 'Map corrections',
-      text: 'OpenStreetMap spells one street “Mullberry Lane”; it is shown as Mulberry Lane. Short roads on the map that are footpaths are drawn as footpaths. The neighbouring care home and the water-treatment block are left out, and 23 garages seen on the aerial are added.',
+      text: 'OpenStreetMap spells one street “Mullberry Lane”; it is shown as Mulberry Lane. Short roads on the map that are footpaths are drawn as footpaths. The neighbouring care home and the water-treatment block are left out, as are the ditches and footpaths on the east side and the ditch on the west, and 23 garages seen on the aerial are added.',
       links: [{ label: 'OpenStreetMap way 473308285', url: 'https://www.openstreetmap.org/way/473308285' }],
     },
   ],

@@ -46,6 +46,19 @@ def main():
         hit = [e for e in data['elements'] if e['type'] == typ and e['id'] == int(id_)]
         assert hit, f"osm override target missing: {o['ref']}"
         hit[0].setdefault('tags', {}).update(o['set'])
+    for o in C.get('osm_removals', []):   # ways dropped from the OSM copy (footpaths, a drain) before prep draws them
+        typ, id_ = o['ref'].split('/'); n = len(data['elements'])
+        data['elements'] = [e for e in data['elements'] if not (e['type'] == typ and e['id'] == int(id_))]
+        assert len(data['elements']) < n, f"osm removal target missing: {o['ref']}"
+    for o in C.get('osm_trims', []):   # a way cut short: its first `drop` metres are removed (geometry runs first node -> last node)
+        hit = [e for e in data['elements'] if e['type'] == 'way' and e['id'] == int(o['ref'].split('/')[1])]
+        assert hit, f"osm trim target missing: {o['ref']}"
+        g = hit[0]['geometry']; kx0 = 111320 * math.cos(math.radians(g[0]['lat'])); left = o['drop']
+        for i, (a, b) in enumerate(zip(g, g[1:])):
+            seg = math.hypot((b['lon'] - a['lon']) * kx0, (b['lat'] - a['lat']) * 110574)
+            if seg >= left:
+                f = left / seg; hit[0]['geometry'] = [{'lat': a['lat'] + (b['lat'] - a['lat']) * f, 'lon': a['lon'] + (b['lon'] - a['lon']) * f}] + g[i + 1:]; break
+            left -= seg
     patched = f'{D}/osm-patched.json'; json.dump(data, open(patched, 'w'))
     raw = f'{D}/scene.raw.json'
     run('prep.py', '--osm', patched, '--plot', plot_json, '--drive', C['prep']['drive'], '--out', raw)
@@ -117,12 +130,25 @@ def main():
     S['buildings'] = kept
     bld_u = unary_union([Polygon(b['ring']) for b in kept])
 
+    # 5b. road joins: two ways that meet at a bend end in flat caps, which leaves a notch on the outside of the corner (and no
+    # footway round it). A disc of the carriageway's half-width (and of the footway's) on the shared node is the round join
+    # a single way would have had.
+    S['corrections'] = []
+    joins = C.get('road_joins', [])
+    if joins:
+        road_g, path_g = unary_union([poly_of(r) for r in S['roads']]), unary_union([poly_of(r) for r in S['paths']])
+        for j in joins:
+            hit = [(e, i) for e in data['elements'] if e['type'] == 'way' and e.get('geometry') for i, n in enumerate(e['nodes']) if n == j['node']]
+            assert hit, f"road join node missing: {j['node']}"
+            g = hit[0][0]['geometry'][hit[0][1]]; c = Point(P(g['lat'], g['lon']))
+            road_g = unary_union([road_g, c.buffer(j['road_r'], 16)]); path_g = unary_union([path_g, c.buffer(j['path_r'], 16)])
+            S['corrections'].append({'kind': 'road_join', 'id': j['id'], 'estimated': j['estimated']})
+        S['roads'] = rings(road_g); S['paths'] = rings(path_g.difference(road_g).difference(bld_u))
     # 6. water (beck, drain): added, then cut out of lawns and pavements; quays/shores cleared
     species = S['species']
     def sp(name):
         if name not in species: species.append(name)
         return species.index(name)
-    S['corrections'] = []
     water = unary_union([poly_of(w) for w in S['water']]) if S['water'] else Polygon()
     for w in C['water']:
         g = LineString(Ts(w['p'])).buffer(w['width'] / 2, cap_style=2, join_style=1).intersection(SQ)
@@ -186,7 +212,8 @@ def main():
     S['furniture'] = []
     for f in C.get('furniture', []):
         x, y = T((f['x'], f['y']))
-        assert paths_u.contains(Point(x, y)) and not bld_u.contains(Point(x, y)), f'lamp off the footway: {f}'
+        if not SQ.contains(Point(x, y)): continue   # outside the plot (it can be moved)
+        assert not bld_u.contains(Point(x, y)) and (f['k'] != 'lamp' or paths_u.contains(Point(x, y))), f'furniture off the footway or inside a building: {f}'
         S['furniture'].append({'k': f['k'], 'x': r2(x), 'y': r2(y)})
     if S['furniture']: S['corrections'].append({'kind': 'furniture', 'count': len(S['furniture']), 'estimated': True})
 
@@ -197,6 +224,11 @@ def main():
         for g in (merged.geoms if hasattr(merged, 'geoms') else [merged]):
             if g.geom_type == 'LineString' and g.length > 3:
                 S['streets'].append({'name': n, 'p': [[r2(x), r2(y)] for x, y in g.coords]})
+    # block-paved carriageways: every road except Mulberry Lane and Butt Lane (journeys.js draws the herringbone over these rings).
+    # Cut with the same buffers prep used (7 m residential, 9.5 m tertiary), so each side road is paved from Mulberry Lane's kerb line.
+    tarmac = unary_union([LineString(g.coords).buffer(w / 2, cap_style=2, join_style=1) for n, w in (('Mulberry Lane', 7), ('Butt Lane', 9.5)) for g in named[n]])
+    S['pave'] = rings(unary_union([poly_of(r) for r in S['roads']]).difference(tarmac.buffer(.01)).buffer(.01).intersection(SQ))
+    S['pave'] = [r for r in S['pave'] if Polygon(r[0]).area > 4]   # slivers at the roundabout corners
     S['meta']['origin'] = C['origin']
     S['meta']['enu'] = 'corrections use [east,north] m from meta.origin; scene = rotate(-meta.rotation) of ENU relative to plot centre'
     S['meta']['corrections'] = 'tools/map/corrections.json'

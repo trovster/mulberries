@@ -130,9 +130,19 @@ export interface House {
   inferred: string[];
 }
 
+export interface Gardens {
+  /** One entry per plot: the grass rings (disjoint) of its front and back garden, with drives, roads and footways cut out. */
+  lawns: Pt[][][];
+  /** Close-board fence panels as short straight runs [from, to] (scene metres), at most 2.4 m each, clear of every drive, garage, road and footway. */
+  fences: [Pt, Pt][];
+}
+
 export interface HouseData {
   houses: House[];
   groups: Group[];
   garages: Garage[];
   driveways: Driveway[];
+  gardens: Gardens;
+  /** Plot id of the home whose windows the page lights on a click (and the one `homeLightsOutline()` reports). */
+  lightHouse: string;
 }

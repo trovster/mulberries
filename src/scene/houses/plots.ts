@@ -34,3 +34,29 @@ export const PLOTS: PlotRow[] = [
   ['w1362614588', 43, 'Magnolia'], ['w1362614591', 44, 'Magnolia'],
   ['w1362614594', 35, 'Ash'], ['w1362614585', 36, 'Ash'], ['w1362614586', 37, 'Ash'], ['w1362614593', 38, 'Ash'], ['w1362614587', 39, 'Ash'], ['w1362614592', 40, 'Ash'],
 ];
+
+/** Fronts the street-facing rule gets wrong: [OSM way id, OSM way id of the neighbour it must face like, why]. The house keeps its own
+    squared walls and is turned in quarter turns to the one that faces the way its neighbour does. */
+export const TURNS: [string, string, string][] = [
+  ['w1362614614', 'w1362614615', 'plot-69 fronted away from Walnut Lane at the end of the street; turned to face the lane like plot-68'],
+  ['w1362614010', 'w1362614009', 'plot-04 fronted north onto Mulberry Lane; turned to face Maple Walk like plot-05 and the rest of its side of the street'],
+];
+
+/** Which dwellings each garage serves, first = the one whose drive runs to it. Where the plans draw a "shared double garage" for a
+    pair (docs/research.md section 2) the one building serves both and the first owner's drive reaches it. Every plot type except
+    the Whitebeam, Beech, Elder and Ash Terrace (parking only) has one; ids are the add_buildings entries in tools/map/corrections.json,
+    placed by tools/map/garages.mjs. */
+export const GARAGES: Record<string, number[]> = {
+  gw1: [60], gw2: [61], gw3: [63], gw4: [64], gw5: [67], gw6: [69],
+  ga1: [36], ga2: [35], ga3: [37], ga4: [38], ga6: [39], ga7: [40], ga5: [42],
+  gs1: [30], gs2: [32], gs3: [34],
+  gm2: [24], gm4: [26], gm5: [27],
+  // Maple Walk: every home (singles have their own, pairs share one)
+  gp1: [4], gm6: [5], gm7: [6], gp2: [7, 8], gm8: [14, 15], gm9: [16, 17], gm3: [18, 19], gm10: [20], gm1: [21, 22],
+  // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
+  gp3: [3], gm11: [59, 58],
+};
+
+/** The home whose lights the page toggles by clicking (tests/houses.test.ts checks it from the geometry): the western house of the
+    semi-detached pair at the top of Maple Walk, the one nearest Mulberry Lane. */
+export const LIGHT_HOUSE = 'plot-22';

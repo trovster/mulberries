@@ -25,7 +25,7 @@ import {
 import type { JourneyCar } from '../src/scene/types.ts';
 
 const S = scene as unknown as JourneyScene;
-const BOUND = 125;
+const BOUND = S.meta.half!; // the plot's half-side (250 m plot: 125; now smaller)
 const dist = (a: Pt, b: Pt): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 

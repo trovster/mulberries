@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import scene from '../src/scene/scene.json' with { type: 'json' };
-import { houses, groups, garages, driveways } from '../src/scene/houses.ts';
-import { distToRing, inside } from '../src/scene/houses/geometry.ts';
+import { houses, groups, garages, driveways, gardens, lightHouse } from '../src/scene/houses.ts';
+import { distToRing, inside, inRings, nearestOnRings, ribbon } from '../src/scene/houses/geometry.ts';
 import { MIN_SPOT_GAP } from '../src/scene/houses/derive.ts';
 import type { Pt } from '../src/scene/houses/types.ts';
 
@@ -80,4 +80,74 @@ test('any two parking spots are at least 2.6 m apart, centre to centre (shared f
       const gap = Math.hypot(spots[i].s.x - spots[j].s.x, spots[i].s.y - spots[j].s.y);
       assert.ok(gap >= MIN_SPOT_GAP, `${spots[i].id} and ${spots[j].id} are ${gap.toFixed(2)} m apart`);
     }
+});
+
+const frameOf = (id: string) => groups.find((g) => g.id === byId.get(id)!.group)!.frame;
+const ringOfFrame = (F: { origin: Pt; front: Pt; along: Pt; width: number; depth: number }): Pt[] =>
+  [[0, 0], [F.width, 0], [F.width, F.depth], [0, F.depth]].map(([s, d]) => [F.origin[0] + F.along[0] * s - F.front[0] * d, F.origin[1] + F.along[1] * s - F.front[1] * d] as Pt);
+const angleOf = (v: Pt): number => (Math.atan2(v[1], v[0]) * 180) / Math.PI;
+const turnBetween = (a: Pt, b: Pt): number => Math.abs((((angleOf(a) - angleOf(b)) % 90) + 135) % 90 - 45);   // 0 when parallel or square to each other
+
+test('every garage is parallel (or square) to its house and set back to the rear half of it', () => {
+  for (const g of garages) {
+    const F = frameOf(g.owners[0]);
+    assert.ok(turnBetween(g.frame.front, F.front) < 1.2, `${g.id} is ${turnBetween(g.frame.front, F.front).toFixed(1)} degrees off ${g.owners[0]}`);
+    for (const p of ringOfFrame(g.frame)) {
+      const d = -((p[0] - F.origin[0]) * F.front[0] + (p[1] - F.origin[1]) * F.front[1]);
+      assert.ok(d >= 0.4 * F.depth - 0.1, `${g.id} reaches ${d.toFixed(1)} m back from the front of ${g.owners[0]} (depth ${F.depth})`);
+    }
+  }
+});
+
+test('every Maple Walk house has a garage with its own drive or one shared with its pair', () => {
+  const maple = houses.filter((h) => h.street === 'Maple Walk');
+  assert.equal(maple.length, 14);
+  for (const h of maple) assert.ok(h.garage && garages.some((g) => g.id === h.garage && g.owners.includes(h.id)), h.id);
+  for (const h of houses.filter((x) => ['plot-03', 'plot-59'].includes(x.id))) assert.ok(h.garage, h.id);
+});
+
+test('the turned houses face the way their neighbours do', () => {
+  const same = (a: string, b: string) => assert.ok(Math.abs(byId.get(a)!.front.angle - byId.get(b)!.front.angle) < 15, `${a} fronts ${byId.get(a)!.front.angle}, ${b} ${byId.get(b)!.front.angle}`);
+  same('plot-04', 'plot-05');
+  same('plot-69', 'plot-68');
+});
+
+test('the lights house is the western home of the semi pair at the top of Maple Walk', () => {
+  const [nx, ny] = (scene.meta as unknown as { north: number[] }).north, ex = ny, ey = -nx;
+  const c = (h: { footprint: Pt[] }): Pt => [h.footprint.reduce((s, p) => s + p[0], 0) / h.footprint.length, h.footprint.reduce((s, p) => s + p[1], 0) / h.footprint.length];
+  const north = (h: { footprint: Pt[] }) => c(h)[0] * nx + c(h)[1] * ny, east = (h: { footprint: Pt[] }) => c(h)[0] * ex + c(h)[1] * ey;
+  const pairs = houses.filter((h) => h.street === 'Maple Walk' && h.form === 'semi-left');
+  const top = pairs.reduce((a, b) => (north(b) > north(a) ? b : a));
+  const west = [top, byId.get(top.partners[0])!].reduce((a, b) => (east(b) < east(a) ? b : a));
+  assert.equal(lightHouse, west.id);
+});
+
+const streetPolys = [...(scene.roads as unknown as Pt[][][]), ...(scene.paths as unknown as Pt[][][])];
+const along = (a: Pt, b: Pt): Pt[] => {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
+  return Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n] as Pt);
+};
+
+test('fences are short panels that never cross a drive, garage, house, road or footway', () => {
+  assert.ok(gardens.fences.length > 200);
+  const solids: Pt[][] = [...driveways.map((d) => d.polygon), ...garages.map((g) => ringOfFrame(g.frame)), ...houses.map((h) => h.footprint)];
+  for (const [a, b] of gardens.fences) {
+    assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 2.41);
+    for (const p of along(a, b)) {
+      assert.ok(!solids.some((r) => inside(p, r)), `fence at ${p} crosses a drive, garage or house`);
+      assert.ok(!streetPolys.some((r) => inRings(p, r)), `fence at ${p} stands on a road or footway`);
+    }
+  }
+});
+
+test('every house has lawn, kept off its drive and the street', () => {
+  assert.equal(gardens.lawns.length, 68);
+  for (const rings of gardens.lawns) {
+    for (const r of rings) {
+      const c: Pt = [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length];
+      const hidden = [...garages.map((g) => ringOfFrame(g.frame)), ...houses.map((h) => h.footprint)].some((q) => inside(c, q));   // under a roof it never shows
+      assert.ok(hidden || !driveways.some((d) => inside(c, ribbon(d.path, 1.6))), `lawn piece at ${c} is on a drive`);
+      assert.ok(!streetPolys.some((q) => inRings(c, q) && nearestOnRings(c, q).d > 0.3), `lawn piece at ${c} is on a road or footway`);   // the 0.125 m raster edge may lap a footway's edge, never its middle
+    }
+  }
 });

@@ -16,15 +16,15 @@ const street = (id: string, label: string, name: string, x: number, y: number, a
 
 /** Street views: `street` is the scene.json centreline the look-at point (x, y) lies on. */
 export const streetViews = [
-  street('mulberry', 'Mulberry Lane', 'Mulberry Lane', 0, -31, [0.99, -0.12]),
-  street('maple', 'Maple Walk', 'Maple Walk', -33, -55, [-0.03, 1]),
-  street('aspen', 'Aspen Lane', 'Aspen Lane', -60, -91, [1, 0.03]),
-  street('apple', 'Apple Tree Lane', 'Apple Tree Lane', 26, -62, [-0.19, 0.98]),
-  street('walnut', 'Walnut Lane', 'Walnut Lane', 0, 26, [1, 0.1]),
+  street('mulberry', 'Mulberry Lane', 'Mulberry Lane', -0.5, -19.5, [0.99, -0.12]),
+  street('maple', 'Maple Walk', 'Maple Walk', -33.5, -43.5, [-0.03, 1]),
+  street('aspen', 'Aspen Lane', 'Aspen Lane', -60.5, -79.5, [1, 0.03]),
+  street('apple', 'Apple Tree Lane', 'Apple Tree Lane', 25.5, -50.5, [-0.19, 0.98]),
+  street('walnut', 'Walnut Lane', 'Walnut Lane', -0.5, 37.5, [1, 0.1]),
 ];
 
 /** The northern tree cluster (about 13 slender broadleaf trees centred near (-55, 25)), as in trees.png. */
-export const greenCamera: Partial<Camera> = { yaw: -58, pitch: 28, zoom: 2.6, x: -50, y: 28, z: 5 };
+export const greenCamera: Partial<Camera> = { yaw: -58, pitch: 28, zoom: 2.6, x: -50.5, y: 39.5, z: 5 };
 
 export const views: View[] = [
   ...streetViews.map(({ street: _street, ...v }) => v),
@@ -36,8 +36,8 @@ export const cameras = { iso: { yaw: -35, pitch: 33, x: 0, y: -4, z: 4 }, bird: 
 
 /** Legend fly-to cameras: Homes, Streets, Trees and green space, Little Beck. */
 export const legendCameras: Record<'homes' | 'streets' | 'trees' | 'beck', Partial<Camera>> = {
-  homes: { yaw: -35, pitch: 32, zoom: 1.05, x: 0, y: -52, z: 4 },
-  streets: { yaw: -35, pitch: 58, zoom: 0.95, x: -5, y: -40, z: 2 },
-  trees: { yaw: -45, pitch: 30, zoom: 2.0, x: -45, y: 40, z: 5 },
-  beck: { yaw: -85, pitch: 34, zoom: 2.2, x: -35, y: 84, z: 1 },
+  homes: { yaw: -35, pitch: 32, zoom: 1.05, x: -0.5, y: -40.5, z: 4 },
+  streets: { yaw: -35, pitch: 58, zoom: 0.95, x: -5.5, y: -28.5, z: 2 },
+  trees: { yaw: -45, pitch: 30, zoom: 2.0, x: -45.5, y: 51.5, z: 5 },
+  beck: { yaw: -85, pitch: 34, zoom: 2.2, x: -35.5, y: 95.5, z: 1 },
 };
