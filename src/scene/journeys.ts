@@ -383,14 +383,21 @@ function routeFor(w: World, entry: Pt): Route {
   const dv = dist(P, w.graph.nodes[v]) + w.hops.d[v];
   const viaU = du <= dv;
   const first = viaU ? u : v;
-  const other = viaU ? v : u;
   const nodes: number[] = [first];
   while (w.hops.next[nodes[nodes.length - 1]] >= 0) nodes.push(w.hops.next[nodes[nodes.length - 1]]);
-  const back = w.graph.nodes[other];
-  const room = Math.min(4.5, dist(P, back));
-  const bu = unit(sub(back, P));
   const centre: Pt[] = [];
-  if (room > 0.6) centre.push([P[0] + bu[0] * room, P[1] + bu[1] * room]);
+  /* a run-up of 4.5 m behind the entry along the street (on past `other` when that node is close: a finely drawn street), so the
+     connector always has a straight to start from */
+  const behind: Pt[] = [];
+  let run = 0, at = P;
+  for (let k = viaU ? near.seg + 1 : near.seg; k >= 0 && k < row.length && run < 4.5; k += viaU ? 1 : -1) {
+    const nxt = w.graph.nodes[row[k]], l = dist(at, nxt);
+    if (l < 0.05) continue;
+    const f = Math.min(1, (4.5 - run) / l);
+    behind.push([at[0] + (nxt[0] - at[0]) * f, at[1] + (nxt[1] - at[1]) * f]);
+    run += l; at = nxt;
+  }
+  centre.push(...behind.filter((q) => dist(q, P) > 0.6).reverse());
   centre.push(P);
   for (const n of nodes) centre.push(w.graph.nodes[n]);
   const clean = centre.filter((p, i) => !i || dist(p, centre[i - 1]) > 0.05);

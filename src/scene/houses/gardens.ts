@@ -22,6 +22,8 @@ export interface Ground {
   paths: Pt[][][];
   water?: Pt[][][];
   lawns: { kind: string; r: Pt[][] | Pt[] }[];
+  /** Hedges that are a garden boundary (`border`): ribbons that count as street for the lawns, and need no fence beside them. */
+  hedges?: Pt[][][];
 }
 
 /** Plot of the house where the fence runs on from the garage out to the road along the house line (the angled house by the roundabout). */
@@ -149,7 +151,7 @@ const rectDist = (P: Part, p: Pt): number => { const [s, d] = loc(P.F, p); retur
 
 export function buildGardens(ground: Ground, houses: House[], groups: Group[], garages: Garage[], driveways: Driveway[]): Gardens {
   const grp = new Map(groups.map((g) => [g.id, g]));
-  const solid = [...ground.roads, ...ground.paths, ...(ground.water ?? []), ...ground.lawns.filter((l) => /grass|wood|recreation|basin/.test(l.kind)).map(asPolys)];
+  const solid = [...ground.roads, ...ground.paths, ...(ground.water ?? []), ...(ground.hedges ?? []), ...ground.lawns.filter((l) => /grass|wood|recreation|basin/.test(l.kind)).map(asPolys)];
   const bbox = (r: Pt[]): [number, number, number, number] => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))];
   const inBox = (q: Pt, b: number[]): boolean => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3];
 
@@ -212,7 +214,8 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
       else open = true;
     }
     if (open) dB = Math.max(dB, D + 8);
-    const front = cast(at(F, (u.s0 + u.s1) / 2, 0), F.front, () => true, 25);
+    // the street ahead: the farthest of three rays (a street edge that is not square to the front would leave a strip of the rear garden next door in front of this house)
+    const front = [u.s0 + 0.3, (u.s0 + u.s1) / 2, u.s1 - 0.3].map((s) => cast(at(F, s, 0), F.front, () => true, 25)).reduce((a, b) => (b.g > a.g && b.kind === 'p' ? b : a));
     const gSide = own.length ? own.map((g) => loc(F, g.frame.origin)[0]).reduce((a, b) => a + b, 0) / own.length : 0;
     plots.push({ h, F, D, pL, pR, dB, sb: front.kind === 'p' ? front.g + 0.3 : 6, open, own, gSide });
     const idx = plots.length - 1, box = (r: Pt[]): number[] => bbox(r);
@@ -247,6 +250,9 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   nearSolid.a.set(solidM.a);
   for (const d of driveways) { lawnCut.fill([ribbon(d.path, 2.2)]); driveM.fill([d.polygon]); }
   nearSolid.grow(2);
+  const hedgeM = new Mask(ground.half);   // 0.5 m round a border hedge: the hedge is the boundary, no fence beside it
+  for (const p of ground.hedges ?? []) hedgeM.fill(p);
+  hedgeM.grow(4);
   /** Within 0.75 m of a road, footway, water or green: a side boundary this close faces the street (sampled on two rings, the raster is 0.125 m). */
   const nearStreet = (p: Pt): boolean => NEAR_RING.some(([x, y]) => solidM.atXY(p[0] + x, p[1] + y));
   const driveBoxes = driveways.map((d) => ({ d, b: bbox(d.polygon).map((v, i) => v + (i < 2 ? -0.3 : 0.3)) }));
@@ -385,6 +391,7 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   });
   const want = (a: number, b: number, p: Pt, ca: number, cb: number): boolean => {
     if (ca === cb || (ca <= 0 && cb <= 0) || bld[a] || bld[b]) return false;
+    if ((ca <= 0 || cb <= 0) && hedgeM.at(p)) return false;
     const ls = [ca, cb].filter((l) => l > 0), behind = (l: number): number => -dot(sub(p, plots[l - 1].F.origin), plots[l - 1].F.front);
     // front gardens are open: in front of the front wall of every plot on the edge (a rear garden beside a neighbour's front garden is still fenced)
     if (ls.every((l) => behind(l) < FRONT_MARGIN && !houseLine(l, p))) return false;

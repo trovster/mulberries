@@ -31,9 +31,14 @@ const toScene = ([e, n]) => [(e + dE) * Math.cos(th) - (n + dN) * Math.sin(th), 
     front axis, 'B' along the house. Walls stay parallel to the house; the drive is found as usual.
     gp1: the empty space beside the Mulberry Lane lamp, west of plot-04, its position in the first release, door to Mulberry Lane. */
 const FIXED = { gp1: { c: [-55.8, -15.0], o: 'B' }, gp3: { c: [-76.3, -34.6], o: 'A' }, gm6: { c: [-46.8, -33.3], o: 'A' },
-  // gm9: where it already stood, now plot-15's alone (the gap beside plot-15 is only 3.5 m wide, so gm8's exact mirror does not fit);
-  // gp4: plot-08's own, behind its rear garden by the corridor that gp2's drive uses (the south side of the pair is Aspen Lane's footway and road)
-  gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-55.75, -57.15], o: 'A' },
+  // gm7: where it already stood, beside plot-07's north side and set back from the front (plot-07's alone);
+  // gp2: beside plot-08's south wall, 0.15 m off it and 4.4 m behind the front wall, as gm7 is, door to the front. The land there is
+  //   narrow: tools/map/corrections.json `road_narrowings` pulls Aspen Lane's north kerb up to 2 m south for it (0.25 m of kerb clearance is left,
+  //   so its car space is checked with the 0.05 m margin derive.ts uses, not this script's 0.35 m);
+  // gm8: gm9's offset mirrored across the plot-14/plot-15 party wall (behind the pair's rear corner, door to the front, drive down the pair's side);
+  // gm9: where it already stood, plot-15's alone;
+  // gp4: on plot-02's west parking pad, door to Aspen Lane like the pad (plot-02's own garage)
+  gm7: { c: [-43.9, -46.4], o: 'A' }, gp2: { c: [-43.68, -62.39], o: 'A', pad: 0.05 }, gm8: { c: [-36.5, -92.5], o: 'A' }, gm9: { c: [-19.9, -90.4], o: 'A' }, gp4: { c: [-75.5, -48.5], o: 'A' },
   // joined double garages on the Apple Tree Lane block (two singles side by side, 3.4 m apart along their width, one shared wall, doors on one
   // side: GARAGE_DOORS in plots.ts). `ang` is the door axis in ENU degrees, the mean of the two owners' house angles, so the pair is exactly parallel
   // (and written to 0.01 m so the walls meet): ga2 + ga3 face east into the block, ga4 + ga6 south.
@@ -60,7 +65,7 @@ const carRing = (spot, n, pad) => {
 
 /** The drive derive.ts would make from a garage door: the shorter route of the two ends. Returns its length and the car's rectangle at
     the door, or null when there is no route or the car would stand on a wall (the spot must be clear of every building by 0.35 m). */
-function drive(c, ax, need) {
+function drive(c, ax, need, pad = 0.35) {
   let best = null;
   for (const n of [ax, [-ax[0], -ax[1]]]) {
     const spot = [c[0] + n[0] * (SIZE[0] / 2 + 2.45), c[1] + n[1] * (SIZE[0] / 2 + 2.45)];
@@ -78,7 +83,7 @@ function drive(c, ax, need) {
       straight += l;
     }
     if (straight < need && pathLength(route) > straight + 0.3) continue;
-    if (!best || pathLength(route) < best.len) best = { len: pathLength(route), car: carRing(spot, n, 0.35) };
+    if (!best || pathLength(route) < best.len) best = { len: pathLength(route), car: carRing(spot, n, pad) };
   }
   if (!best) return null;
   const [a, , c3] = best.car;
@@ -104,7 +109,7 @@ for (const id of Object.keys(GARAGES).sort((a, b) => GARAGES[a][0] - GARAGES[b][
     const o = FIXED[id].o, [es, ed] = o === 'A' ? [SIZE[1], SIZE[0]] : [SIZE[0], SIZE[1]];
     let ax = o === 'A' ? f : a;
     if (FIXED[id].ang !== undefined) { const t = ((FIXED[id].ang - m.rotation) * Math.PI) / 180; ax = [Math.cos(t), Math.sin(t)]; }   // a pair's shared angle
-    const r = drive(c, ax, 0);
+    const r = drive(c, ax, 0, FIXED[id].pad);
     if (!r) { console.error('fixed garage', id, 'has no drive'); process.exit(1); }
     const pv = [-ax[1], ax[0]], corner = (i, j) => [c[0] + ax[0] * i * SIZE[0] / 2 + pv[0] * j * SIZE[1] / 2, c[1] + ax[1] * i * SIZE[0] / 2 + pv[1] * j * SIZE[1] / 2];
     best = { o, s, d, es, ed, ring: FIXED[id].ang !== undefined ? [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)] : [at(s - es / 2, d - ed / 2), at(s + es / 2, d - ed / 2), at(s + es / 2, d + ed / 2), at(s - es / 2, d + ed / 2)], cost: 0, c, ax, r };
