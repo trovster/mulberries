@@ -43,10 +43,20 @@ interface Frame {
   /** Distance toward the viewer of the home's and the car's centres: where both outlines are under a click, the nearer wins. */
   homeDepth?: number | null;
   carDepth?: number | null;
+  /** Road names and plot numbers to draw over the picture, in canvas CSS pixels (src/engine/journeys.js labelsOut). */
+  labels?: MapLabel[];
   seq: number;
   generation?: number;
   error?: string;
   ready?: boolean;
+}
+interface MapLabel {
+  kind: 'road' | 'plot';
+  text: string;
+  x: number;
+  y: number;
+  /** Degrees; roads follow their line, plots are level. */
+  a: number;
 }
 interface Slot {
   worker: Worker;
@@ -65,6 +75,8 @@ interface RenderRequest {
   season: string;
   /** The lights house is lit. Not part of `season`, which keys the workers' drawing cache (src/engine/sky.js). */
   lights: boolean;
+  /** Which labels the legend has ticked (road names, plots). */
+  labels: { road: boolean; plot: boolean };
   /** Simulation time at which the owner's car was clicked (null: not yet), so every worker draws the same journey. */
   depart: number | null;
   seq: number;
@@ -148,6 +160,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let ordinary = season;
   let night = false; // independent of the season; combines with rain and snow
   let homeLights = false; // one house's lights, toggled by clicking it
+  const labelOn = { road: false, plot: false }; // the legend's Road name and Plot checkboxes
   let depart: number | null = null; // simulation time at which the owner's car was clicked and drove off (src/engine/journeys.js)
   let playing = !smallerMotion;
   let rotating = false; // never starts by itself, reduced motion or not
@@ -195,7 +208,8 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     b.setAttribute('aria-label', 'Fly to ' + it.name);
     b.querySelector('strong')!.textContent = it.name;
     b.querySelector('small')!.textContent = it.source || '';
-    b.querySelector('.count')!.textContent = it.count ?? '';
+    const count = b.querySelector<HTMLElement>('.count');
+    if (count) count.textContent = it.count ?? '';
     b.querySelector('svg')!.innerHTML = LEGEND_ICONS[it.icon || 'buildings'] || LEGEND_ICONS.buildings;
     focusCameras['f' + i] = { ...iso, ...it.camera };
   });
@@ -316,6 +330,27 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   }
   toggleLegend(!phone);
   $('keyToggle').onclick = () => toggleLegend(!!$('keyBody').hidden);
+  // Road names and plot numbers: the workers return the text and its place; the page draws it over the picture.
+  const labelLayer = $('mapLabels');
+  function showLabels(list: MapLabel[]): void {
+    labelLayer.replaceChildren(
+      ...list.map((l) => {
+        const s = document.createElement('span');
+        s.className = 'map-label ' + l.kind;
+        s.textContent = l.text;
+        s.style.left = l.x + 'px';
+        s.style.top = l.y + 'px';
+        s.style.setProperty('--a', l.a + 'deg');
+        return s;
+      }),
+    );
+  }
+  for (const [id, key] of [['labelRoads', 'road'], ['labelPlots', 'plot']] as const) {
+    $<HTMLInputElement>(id).onchange = (e) => {
+      labelOn[key] = (e.target as HTMLInputElement).checked;
+      restyle();
+    };
+  }
   document.querySelectorAll<HTMLElement>('[data-f]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -575,6 +610,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     shown = frame.seq;
     homePoly = frame.home ?? null;
     carPoly = frame.car ?? null;
+    showLabels(frame.labels ?? []);
     homeDepth = frame.homeDepth ?? -Infinity;
     carDepth = frame.carDepth ?? -Infinity;
     const img = frame.bitmap;
@@ -699,7 +735,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (!slot && !mainRenderer) return;
     lastRequest = now - lastRequest >= 2 * interval ? now : lastRequest + interval;
     lastKey = key;
-    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night), lights: homeLights, depart, seq: ++seq, generation };
+    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night), lights: homeLights, labels: { ...labelOn }, depart, seq: ++seq, generation };
     if (slot) {
       slot.busy = true;
       slot.worker.postMessage(m);

@@ -22,7 +22,7 @@ export const dataBlock = (scene: unknown, config: unknown): string =>
  *  `m.lights` is whether the lights house is lit (kept out of the season string, which is the stamp cache's key: see sky.js).
  *  `m.depart` is the simulation time at which that car was clicked (or null). It is applied before the frame is drawn, so a frame stays a pure function of its message. */
 const withHome =
-  'function renderWithHome(m){setOwnerDeparture(m.depart);setHomeLights(!!m.lights);const r=renderFrame(m);r.home=typeof homeLightsOutline==="function"?homeLightsOutline():null;r.car=ownerCarOutline();' +
+  'function renderWithHome(m){setOwnerDeparture(m.depart);setHomeLights(!!m.lights);const r=renderFrame(m);r.home=typeof homeLightsOutline==="function"?homeLightsOutline():null;r.car=ownerCarOutline();r.labels=labelsOut(m.labels);' +
   // where the two outlines overlap, a click goes to the one nearer the camera (depthOf: larger is nearer)
   'const h=HOUSES.houses.find(q=>q.id===HOUSES.lightHouse),c=h&&h.footprint.reduce((s,p)=>[s[0]+p[0]/h.footprint.length,s[1]+p[1]/h.footprint.length],[0,0]);' +
   'r.homeDepth=c?depthOf([c[0],c[1],3]):null;r.carDepth=r.car&&J_OWNER?depthOf([J_OWNER.x,J_OWNER.y,.7]):null;return r}';

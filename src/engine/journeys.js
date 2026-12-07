@@ -284,8 +284,8 @@ function jMoving(model, colour, p) {
 let J_DEPART = null, J_OWNER = null;
 function setOwnerDeparture(t) { J_DEPART = typeof t === 'number' && isFinite(t) ? t : null; }
 function journeyParts(t) {
-  if (!JD) return [];
-  const parts = [];
+  const parts = flagParts(t);
+  if (!JD) return parts.filter(Boolean);
   for (const k of JD.parked) parts.push(jStill('jp' + k.id, k.model, k.colour, k.x, k.y, k.h));
   const add = (c, p) => {
     if (p.state === 'away' || p.alpha < .03) return;
@@ -315,6 +315,93 @@ function ownerCarOutline() {
   if (offView(fp, 0, M.H)) return null;
   const kx = FIG_W / VIEW_BOX[0], ky = FIG_H / VIEW_BOX[1];
   return jHull(fp.flatMap(q => [P(q[0], q[1], 0), P(q[0], q[1], M.H)])).map(([x, y]) => [Math.round(x * kx * 10) / 10, Math.round(y * ky * 10) / 10]);
+}
+
+/* ---------- 2d. the flag beside the bench (summer only) ----------
+   Each bench-large has a 5.2 m pole standing 1 m south-west (true compass, from meta.north) of its centre, flying a Union flag
+   1.8 x 0.9 m that stirs in the wind. It is drawn every frame from t (EXTRA parts are not cached), so it moves; a paused page holds still. */
+const FLAG = { H: 5.2, L: 1.8, D: .9 };
+const NORTH_V = SCENE.meta.north, EAST_V = [NORTH_V[1], -NORTH_V[0]];
+const SW_V = (() => { const s = [-NORTH_V[0] - EAST_V[0], -NORTH_V[1] - EAST_V[1]], k = Math.hypot(s[0], s[1]); return [s[0] / k, s[1] / k]; })();
+const POLE_V = [SW_V[0] - NORTH_V[0] - 2 * EAST_V[0], SW_V[1] - NORTH_V[1] - 2 * EAST_V[1]];   // from the bench: 1 m south-west, then 1 m further south and 2 m west
+const WEST_V = [-EAST_V[0], -EAST_V[1]];   // the flag flies west
+const JACK = { blue: '#1d2f78', white: '#f4f1e8', red: '#c8402f' };
+// the flag in its own units, 2 wide and 1 high (X along the fly, Y down from the hoist); clipped to that rectangle
+const flagCut = (a, b, k, v) => { const t = (v - a[k]) / (b[k] - a[k]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+function flagClip(pts) {
+  for (const [k, v, keep] of [[0, 0, 1], [0, 2, -1], [1, 0, 1], [1, 1, -1]]) {
+    const inside = q => (q[k] - v) * keep >= 0, out = [];
+    pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b); if (ia) out.push(a); if (ia !== ib) out.push(flagCut(a, b, k, v)); });
+    pts = out;
+  }
+  return pts;
+}
+const flagBand = (c, s, a) => [[-1, c - s + a], [3, c + 3 * s + a], [3, c + 3 * s - a], [-1, c - s - a]];   // a diagonal stripe of half-width a (vertical), clipped later
+const flagBox = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const JACK_PARTS = [
+  [JACK.blue, flagBox(0, 0, 2, 1)],
+  [JACK.white, flagClip(flagBand(0, .5, .085))], [JACK.white, flagClip(flagBand(1, -.5, .085))],
+  [JACK.white, flagBox(.8, 0, 1.2, 1)], [JACK.white, flagBox(0, .3, 2, .7)],
+  [JACK.red, flagClip(flagBand(0, .5, .035))], [JACK.red, flagClip(flagBand(1, -.5, .035))],
+  [JACK.red, flagBox(.9, 0, 1.1, 1)], [JACK.red, flagBox(0, .4, 2, .6)],
+];
+function flagSvg(x, y, t, cloth) {
+  const at = (X, Y) => {   // the cloth point: out along the wind, and a slight stir (sideways and up and down) growing toward the fly
+    const u = X / 2, w = Math.sin(t * 5.5 - u * 6.5) * .08 * u, lift = Math.sin(t * 3.7 - u * 4) * .035 * u;
+    return [x + WEST_V[0] * u * FLAG.L - WEST_V[1] * w, y + WEST_V[1] * u * FLAG.L + WEST_V[0] * w, FLAG.H - .12 - Y * FLAG.D - .05 * u * u + lift];
+  };
+  const edges = (pts, n = 6) => pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length]; return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  let out = stick([x, y, 0], [x, y, FLAG.H], .05, '#d8d2c0') + ball([x, y, FLAG.H + .08], .09, soft('#b9a46a'), .4);   // ball takes a soft() material, stick and shape a colour string
+  if (cloth) for (const [col, poly] of JACK_PARTS) out += shape(edges(poly).map(([X, Y]) => at(X, Y)), col, .15);
+  return out;
+}
+function flagParts(t) {   // the pole stands all year; the Union flag is up in spring and summer
+  const cloth = SEASON.id === 'summer' || SEASON.id === 'spring';
+  return (SCENE.furniture || []).filter(fu => fu.k === 'bench-large').map(fu => {
+    const x = fu.x + POLE_V[0], y = fu.y + POLE_V[1];
+    return { fp: rect(x, y, .6, .6), h: FLAG.H + .3, draw: tt => flagSvg(x, y, tt, cloth) };
+  });
+}
+
+/* ---------- labels: road names and plot numbers, returned as text positions ----------
+   The kit paints with Path2D and has no text, so the page draws these itself, over the picture. The page sends m.labels = {road, plot};
+   each label is {text, x, y, a} in canvas CSS pixels, with a the angle in degrees (roads follow their line; plots are level).
+   Road names sit mid-street, plus one more for every 60 m; a plot number sits on its dwelling's roof, over the middle of the footprint. */
+function alongLine(p, s) {   // the point s metres along a polyline, and its unit direction
+  for (let i = 1; i < p.length; i++) {
+    const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], d = Math.hypot(dx, dy) || 1;
+    if (s <= d || i === p.length - 1) { const u = Math.min(1, s / d); return [p[i - 1][0] + dx * u, p[i - 1][1] + dy * u, dx / d, dy / d]; }
+    s -= d;
+  }
+  return null;
+}
+function labelsOut(flags) {
+  if (!flags || !VIEW_BOX || !(flags.road || flags.plot)) return [];
+  const kx = FIG_W / VIEW_BOX[0], ky = FIG_H / VIEW_BOX[1], out = [];
+  const screen = (x, y, z) => { const q = P(x, y, z); return [q[0] * kx, q[1] * ky]; };
+  const on = ([x, y]) => x >= 0 && y >= 0 && x <= FIG_W && y <= FIG_H;
+  const add = (kind, text, [x, y], a) => { if (on([x, y])) out.push({ kind, text, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, a: Math.round(a) }); };
+  // ponytail: a road name is dropped when a sample along it falls inside a house's screen outline (so houses in front hide it, and houses behind drop it too). Upgrade: depth-test each house.
+  const hulls = flags.road ? HOUSES.houses.filter(h => h.footprint && h.ridge != null).map(h => jHull(h.footprint.flatMap(q => [screen(q[0], q[1], 0), screen(q[0], q[1], h.ridge)]))) : [];
+  const inHull = (p, hull) => { let side = 0; for (let i = 0; i < hull.length; i++) { const a = hull[i], b = hull[(i + 1) % hull.length], c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); if (c) { if (side && Math.sign(c) !== side) return false; side = Math.sign(c); } } return side !== 0; };
+  const hidden = (A, a, text) => { const w = text.length * 6.5, r = a * Math.PI / 180; for (let d = -w / 2; d <= w / 2; d += 5) { const p = [A[0] + Math.cos(r) * d, A[1] + Math.sin(r) * d]; if (hulls.some(hu => inHull(p, hu))) return true; } return false; };
+  if (flags.road) for (const st of SCENE.streets || []) {
+    let L = 0;
+    for (let i = 1; i < st.p.length; i++) L += Math.hypot(st.p[i][0] - st.p[i - 1][0], st.p[i][1] - st.p[i - 1][1]);
+    const n = Math.max(1, Math.round(L / 60));
+    for (let k = 0; k < n; k++) {
+      const q = alongLine(st.p, L * (k + .5) / n), A = screen(q[0], q[1], 0), B = screen(q[0] + q[2] * 2, q[1] + q[3] * 2, 0);
+      let a = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI;
+      if (a > 90) a -= 180; else if (a < -90) a += 180;   // read left to right
+      if (!hidden(A, a, st.name)) add('road', st.name, A, a);
+    }
+  }
+  if (flags.plot) for (const h of HOUSES.houses) {
+    if (h.plot == null || !h.footprint || h.ridge == null) continue;
+    const n = h.footprint.length, c = h.footprint.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]);
+    add('plot', 'Plot ' + h.plot, screen(c[0], c[1], h.ridge + .4), 0);
+  }
+  return out;
 }
 
 /* ---------- 4. hawthorn blossom: white, not lilac ----------

@@ -276,8 +276,9 @@ function homeLightsOutline() { return HOME_LIGHTS ? HOME_LIGHTS() : null; }
         if (UPX < 0.4) {   // white fascia along the eaves and barge boards up the verges
           if (vis(nFr)) out += line(P(a, -e, zE), P(b, -e, zE), TRIM, 0.1);
           if (vis(nBk)) out += line(P(a, D + e, zE), P(b, D + e, zE), TRIM, 0.1);
-          if (r.s0 === 0) { out += line(P(a, -e, zE), P(a, D / 2, zR), TRIM, 0.1) + line(P(a, D + e, zE), P(a, D / 2, zR), TRIM, 0.1); }
-          if (r.s1 === Wd) { out += line(P(b, -e, zE), P(b, D / 2, zR), TRIM, 0.1) + line(P(b, D + e, zE), P(b, D / 2, zR), TRIM, 0.1); }
+          // each rake belongs to its own slope: drawn only when that slope faces the viewer (else it shows through the roof)
+          if (r.s0 === 0) { if (vis(nFr)) out += line(P(a, -e, zE), P(a, D / 2, zR), TRIM, 0.1); if (vis(nBk)) out += line(P(a, D + e, zE), P(a, D / 2, zR), TRIM, 0.1); }
+          if (r.s1 === Wd) { if (vis(nFr)) out += line(P(b, -e, zE), P(b, D / 2, zR), TRIM, 0.1); if (vis(nBk)) out += line(P(b, D + e, zE), P(b, D / 2, zR), TRIM, 0.1); }
         }
       }
       return { svg: out, frontVis: frontSlopeVis[0] };
