@@ -6,6 +6,7 @@ import scene from '../src/scene/scene.json' with { type: 'json' };
 import { city } from '../src/scene/city.ts';
 import { validateCity } from '../src/scene/validate.ts';
 import { cameras, northYaw, streetViews as streetViewsData } from '../src/scene/cameras.ts';
+import { LEGEND_ICONS } from '../src/scene/legendIcons.ts';
 import { composeSeason } from '../src/scene/seasonKey.ts';
 import { inAny, type Pt } from '../src/scene/journeys.ts';
 import type { City, SceneData } from '../src/scene/types.ts';
@@ -84,14 +85,14 @@ test('each street view looks along its centreline in scene.json', () => {
   }
 });
 
-test('legend: four rows with cameras; counts match the scene', () => {
+test('legend: four rows with cameras; homes and streets counts match the scene (Green Space and Little Beck have none)', () => {
   const rows = city.legend!;
-  assert.deepEqual(rows.map((r) => r.name), ['Homes', 'Streets', 'Trees and green space', 'Little Beck']);
+  assert.deepEqual(rows.map((r) => r.name), ['Homes', 'Streets', 'Green Space', 'Little Beck']);
   assert.ok(rows.every((r) => r.camera && r.icon));
   const sc = real as unknown as { buildings: { dw?: number }[]; streets: unknown[]; trees: unknown[] };
   assert.equal(Number(rows[0].count), sc.buildings.reduce((a, b) => a + (b.dw ?? 0), 0));
   assert.equal(Number(rows[1].count), sc.streets.length);
-  assert.equal(Number(rows[2].count), sc.trees.length);
+  assert.ok(!rows[2].count && !rows[3].count);
 });
 
 test('the Notes dialog has a source link for every credit', () => {
@@ -200,4 +201,22 @@ test('the plot hugs the estate: every house whole with a margin, the roundabout 
   assert.ok(Math.min(...sc.buildings.flatMap((b) => b.ring.map(edge))) > 4, 'a building is within 4 m of the plot edge');
   const c = sc.streets.find((s) => s.name === 'Mulberry Lane')!.p[0];
   assert.ok(edge(c) >= 15 && edge(c) < 25, `the roundabout is ${edge(c).toFixed(1)} m from the nearest edge`);
+});
+
+test('index.html carries the legend as the script draws it (icons, names, counts), and opens on summer', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const rows = [...html.matchAll(/<button class="row" data-f="([^"]*)" aria-label="([^"]*)"><svg[^>]*>(.*?)<\/svg><span class="row-label"><strong>(.*?)<\/strong><\/span><span class="count">(.*?)<\/span>/gs)];
+  const legend = city.legend!.slice(0, 4);
+  assert.equal(rows.length, legend.length);
+  rows.forEach((m, i) => {
+    assert.deepEqual([m[1], m[2], m[3], m[4], m[5]], ['f' + i, 'Fly to ' + legend[i].name, LEGEND_ICONS[legend[i].icon!], legend[i].name, legend[i].count ?? ''], `legend row ${i}: run node tools/sync-legend.mjs`);
+  });
+  assert.match(html, /<button class="chip" data-s="summer" aria-pressed="true">/);
+});
+
+test('the compass needle in index.html already points where the first cinematic frame puts it', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { yaw, pitch } = cameras.iso, t = (yaw * Math.PI) / 180, sp = Math.sin((pitch * Math.PI) / 180), n = real.meta.north ?? [0, 1, 0];
+  const deg = (Math.atan2((n[0] * Math.cos(t) + n[1] * Math.sin(t)) * sp, -n[0] * Math.sin(t) + n[1] * Math.cos(t)) * 180) / Math.PI + 90;
+  assert.ok(Math.abs(+html.match(/id="needle" transform="rotate\(([-\d.]+) 34 39\)"/)![1] - deg) < 0.01, `needle should be rotate(${deg.toFixed(2)})`);
 });

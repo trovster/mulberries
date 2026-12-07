@@ -4,7 +4,7 @@ import scene from '../src/scene/scene.json' with { type: 'json' };
 import { houses, groups, garages, driveways, gardens, lightHouse } from '../src/scene/houses.ts';
 import { distToRing, inside, inRings, nearestOnRings, ribbon, ringDistance } from '../src/scene/houses/geometry.ts';
 import { MIN_SPOT_GAP } from '../src/scene/houses/derive.ts';
-import { FENCE_CUT, PARCELS, SOUTH_CUT, SOUTH_LINE } from '../src/scene/houses/plots.ts';
+import { FENCE_ADD, FENCE_CUT, PARCELS, SOUTH_CUT, SOUTH_LINE } from '../src/scene/houses/plots.ts';
 import type { Pt } from '../src/scene/houses/types.ts';
 
 type B = { id: string; type: string; dw?: number; ring: Pt[]; street?: string };
@@ -323,7 +323,8 @@ test('plots 6 and 7 share one double garage between them (two bays, doors east o
 
 test('hand fences: nothing stands in a cut box, and plot-59\'s side fence meets the plot-60 garage (gw1)', () => {
   for (const [x0, y0, x1, y1] of FENCE_CUT) for (const [a, b] of gardens.fences) {
-    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (FENCE_ADD.some((l) => l.some((q, i) => i && Math.abs((l[i - 1][0] - m[0]) * (q[1] - m[1]) - (l[i - 1][1] - m[1]) * (q[0] - m[0])) < 0.05 * Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) && Math.min(l[i - 1][0], q[0]) - 0.05 <= m[0] && m[0] <= Math.max(l[i - 1][0], q[0]) + 0.05))) continue;   // a hand-added panel may lie in a box that cut the generated ones
     assert.ok(!(m[0] >= x0 && m[0] <= x1 && m[1] >= y0 && m[1] <= y1), `a fence panel stands in a cut box at ${m}`);
   }
   const gw1 = ringOfFrame(garages.find((g) => g.id === 'gw1')!.frame);

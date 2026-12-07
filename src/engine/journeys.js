@@ -407,7 +407,17 @@ function labelsOut(flags) {
     for (let i = 1; i < st.p.length; i++) L += Math.hypot(st.p[i][0] - st.p[i - 1][0], st.p[i][1] - st.p[i - 1][1]);
     const n = Math.max(1, Math.round(L / 60));
     for (let k = 0; k < n; k++) {
-      const q = alongLine(st.p, L * (k + .5) / n), A = screen(q[0], q[1], 0), B = screen(q[0] + q[2] * 2, q[1] + q[3] * 2, 0);
+      let s = L * (k + .5) / n, q = alongLine(st.p, s), A = screen(q[0], q[1], 0), B = screen(q[0] + q[2] * 2, q[1] + q[3] * 2, 0);
+      if (JD) {   // a name never runs over the mini roundabout: if its text would reach the ring, slide it along the street to just clear of it, on the longer side
+        const C = JD.roundabout.c, clear = JD.roundabout.ring + 1.5 + (st.name.length * 6.5 / 2) / ((Math.hypot(B[0] - A[0], B[1] - A[1]) / 2) || 1);
+        let sc = 0, best = Infinity;
+        for (let m = 0; m <= L; m += 1) { const r = alongLine(st.p, m); const d = Math.hypot(r[0] - C[0], r[1] - C[1]); if (d < best) { best = d; sc = m; } }
+        if (best < clear && Math.abs(s - sc) < clear) {
+          s = sc + (L - sc > sc ? clear : -clear);
+          if (s < 0 || s > L) continue;
+          q = alongLine(st.p, s); A = screen(q[0], q[1], 0); B = screen(q[0] + q[2] * 2, q[1] + q[3] * 2, 0);
+        }
+      }
       let a = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI;
       if (a > 90) a -= 180; else if (a < -90) a += 180;   // read left to right
       if (!hidden(A, a, st.name)) add('road', st.name, A, a);

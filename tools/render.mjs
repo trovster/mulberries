@@ -8,6 +8,7 @@
 //   --view id,id       views to shoot (default cine). Any id on the page: cine, bird, street ids, green ...
 //   --season id,id     seasons to shoot (default: the page's opening season); `rain` is autumn + rain, `snow` is winter + snow
 //   --night            shoot at night (the Night option; lamps lit)
+//   --labels           tick Show Road Names before shooting
 //   --yaw/--pitch N    free camera angles for the shot (switches to a free view)
 //   --zoom K           multiply the view's own zoom by K
 //   --x/--y/--z N      centre the camera on this point (scene metres; z is the look-at height), for close-ups
@@ -163,6 +164,7 @@ if (ready) {
   for (const s of seasons.length ? seasons : [null]) {
     if (s) await ev(`__pocket.selectSeason(${JSON.stringify(s)})`);
     if (flag('night')) await ev(`__pocket.setNight(true)`);
+    if (flag('labels')) await ev(`(()=>{const c=document.getElementById('labelRoads');if(!c.checked)c.click()})()`);
     for (const v of views) {
       await ev(`__pocket.setView(${JSON.stringify(v)},{snap:true});__pocket.setPlay(false)`);
       if (yaw !== null || pitch !== null || zoom !== null || cx !== null || cy !== null || cz !== null) {
