@@ -106,7 +106,7 @@ npm run map                                          # .venv/bin/python -I tools
 | `tools/audit-public.mjs`, `public-assets.json` | Public-asset allowlist and deployment audit |
 | `tools/render.mjs`, `qa.mjs`, `icons.mjs`, `render-social.mjs` | Screenshot checks, a small Chrome driver for scripted QA (see its header), raster icons, social images |
 | `vendor/pocket-city/` | Pocket City kit and map scripts with licence and `NOTICE.md` (kit files are never edited) |
-| `public/` | Only allowlisted runtime assets, `CNAME`, `.nojekyll`, robots and sitemap |
+| `public/` | Only allowlisted runtime assets (including `site-plan.webp`, the plan opened from Notes → The development), `CNAME`, `.nojekyll`, robots and sitemap |
 | `.github/workflows/` | PR checks and GitHub Pages deployment |
 | `PLAN.md`, `DOCS.md` | The project plan and the original brief |
 
@@ -134,6 +134,6 @@ The supplied screenshots, research downloads, OpenStreetMap extracts, the Python
 - [Pocket City](https://april-zhu.com/pocketcity) by April Zhu, under the PolyForm Noncommercial License 1.0.0; its drawing kit builds on Tolga Cohce's iso-figure (MIT). See `vendor/pocket-city/LICENSE` and `vendor/pocket-city/NOTICE.md`.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 - Season months follow the [Met Office](https://www.metoffice.gov.uk) meteorological seasons.
-- North East Lincolnshire Council planning documents were read for research only and are not redistributed.
+- North East Lincolnshire Council planning documents were read for research only and are not redistributed, with one exception: the Palmleaf Architects site plan (revision O, from the planning file) is shown as `public/site-plan.webp` (converted from `docs/site-plan-rev-o.png`) in the Notes, so visitors can see what the garages and parcels were read from.
 
 This is a personal, non-commercial project and must stay that way, because of the Pocket City licence.

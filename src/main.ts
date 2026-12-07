@@ -209,7 +209,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
 
   /* ---------- notes (with every credit: the page has no footer) ---------- */
   const osm = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
-  const notes = (CITY.notes || []).map((n) => '<dt>' + esc(n.title) + '</dt><dd>' + esc(n.text) + (n.links?.length ? ' ' + n.links.map((l) => link(l.label, l.url)).join(' · ') : '') + '</dd>').join('');
+  const notes = (CITY.notes || []).map((n) => '<dt>' + esc(n.title) + '</dt><dd>' + esc(n.text) + (n.links?.length ? ' ' + n.links.map((l) => (l.dialog ? '<a href="' + esc(l.url) + '" data-dialog="' + esc(l.dialog) + '" aria-haspopup="dialog">' + esc(l.label) + '</a>' : link(l.label, l.url))).join(' · ') : '') + '</dd>').join('');
   q('.dialog-body').innerHTML =
     '<dl class="source-list">' +
     notes +
@@ -437,6 +437,16 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     }
   };
+  // A note link with a `dialog` opens that <dialog> (the site plan) on top of the notes; a modified click still opens the file itself.
+  $<HTMLDialogElement>('notes').addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-dialog]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    $<HTMLDialogElement>(a.dataset.dialog!).showModal();
+  });
+  const plan = $<HTMLDialogElement>('plan');
+  plan.onclick = (e) => { if (e.target === plan) plan.close(); };
+  $('closePlan').onclick = () => plan.close();
   $('notesBtn').onclick = () => $<HTMLDialogElement>('notes').showModal();
   $('closeNotes').onclick = () => $<HTMLDialogElement>('notes').close();
   const hintText = () => (phone ? hint.phone : hint.desktop);

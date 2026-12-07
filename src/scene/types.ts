@@ -48,7 +48,8 @@ export interface LegendItem {
 export interface FieldNote {
   title: string;
   text: string;
-  links?: { label: string; url: string }[];
+  /** `dialog`: the id of a <dialog> in index.html that opens instead of following `url` (which stays the no-script fallback). */
+  links?: { label: string; url: string; dialog?: string }[];
 }
 
 export interface Credit {

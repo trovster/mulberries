@@ -150,6 +150,7 @@ export const city: City = {
       links: [
         { label: 'Snape Properties', url: snape },
         { label: 'Planning DM/0176/14/FUL', url: planning },
+        { label: 'View original site plan', url: '/site-plan.webp', dialog: 'plan' },
       ],
     },
     {
