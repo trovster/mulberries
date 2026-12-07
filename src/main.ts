@@ -76,7 +76,7 @@ interface RenderRequest {
   /** The lights house is lit. Not part of `season`, which keys the workers' drawing cache (src/engine/sky.js). */
   lights: boolean;
   /** Which labels the legend has ticked (road names, plots). */
-  labels: { road: boolean; plot: boolean };
+  labels: { road: boolean; plot: boolean; type: boolean };
   /** Simulation time at which the owner's car was clicked (null: not yet), so every worker draws the same journey. */
   depart: number | null;
   seq: number;
@@ -160,7 +160,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let ordinary = season;
   let night = false; // independent of the season; combines with rain and snow
   let homeLights = false; // one house's lights, toggled by clicking it
-  const labelOn = { road: false, plot: false }; // the legend's Road name and Plot checkboxes
+  const labelOn = { road: false, plot: false, type: false }; // the legend's Road name, Plot number and Plot type checkboxes (the last two exclude each other)
   let depart: number | null = null; // simulation time at which the owner's car was clicked and drove off (src/engine/journeys.js)
   let playing = !smallerMotion;
   let rotating = false; // never starts by itself, reduced motion or not
@@ -345,9 +345,14 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       }),
     );
   }
-  for (const [id, key] of [['labelRoads', 'road'], ['labelPlots', 'plot']] as const) {
+  for (const [id, key] of [['labelRoads', 'road'], ['labelPlots', 'plot'], ['labelTypes', 'type']] as const) {
     $<HTMLInputElement>(id).onchange = (e) => {
       labelOn[key] = (e.target as HTMLInputElement).checked;
+      if (labelOn[key] && key !== 'road') {
+        const other = key === 'plot' ? 'type' : 'plot';
+        labelOn[other] = false;
+        $<HTMLInputElement>(other === 'plot' ? 'labelPlots' : 'labelTypes').checked = false;
+      }
       restyle();
     };
   }

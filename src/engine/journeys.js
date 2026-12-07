@@ -364,7 +364,7 @@ function flagParts(t) {   // the pole stands all year; the Union flag is up in s
 }
 
 /* ---------- labels: road names and plot numbers, returned as text positions ----------
-   The kit paints with Path2D and has no text, so the page draws these itself, over the picture. The page sends m.labels = {road, plot};
+   The kit paints with Path2D and has no text, so the page draws these itself, over the picture. The page sends m.labels = {road, plot, type};
    each label is {text, x, y, a} in canvas CSS pixels, with a the angle in degrees (roads follow their line; plots are level).
    Road names sit mid-street, plus one more for every 60 m; a plot number sits on its dwelling's roof, over the middle of the footprint. */
 function alongLine(p, s) {   // the point s metres along a polyline, and its unit direction
@@ -376,7 +376,7 @@ function alongLine(p, s) {   // the point s metres along a polyline, and its uni
   return null;
 }
 function labelsOut(flags) {
-  if (!flags || !VIEW_BOX || !(flags.road || flags.plot)) return [];
+  if (!flags || !VIEW_BOX || !(flags.road || flags.plot || flags.type)) return [];
   const kx = FIG_W / VIEW_BOX[0], ky = FIG_H / VIEW_BOX[1], out = [];
   const screen = (x, y, z) => { const q = P(x, y, z); return [q[0] * kx, q[1] * ky]; };
   const on = ([x, y]) => x >= 0 && y >= 0 && x <= FIG_W && y <= FIG_H;
@@ -396,11 +396,15 @@ function labelsOut(flags) {
       if (!hidden(A, a, st.name)) add('road', st.name, A, a);
     }
   }
-  if (flags.plot) for (const h of HOUSES.houses) {
+  const spots = new Map();   // a type label is drawn once per run of one type in a group (a semi pair gets one), at the run's middle
+  if (flags.plot || flags.type) for (const h of HOUSES.houses) {
     if (h.plot == null || !h.footprint || h.ridge == null) continue;
     const n = h.footprint.length, c = h.footprint.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]);
-    add('plot', 'Plot ' + h.plot, screen(c[0], c[1], h.ridge + .4), 0);
+    if (!flags.type) { add('plot', 'Plot ' + h.plot, screen(c[0], c[1], h.ridge + .4), 0); continue; }
+    const k = h.group + '|' + h.houseType, t = spots.get(k) || spots.set(k, { n: 0, x: 0, y: 0, z: h.ridge, text: h.houseType }).get(k);
+    t.n++; t.x += c[0]; t.y += c[1];
   }
+  for (const t of spots.values()) add('plot', t.text, screen(t.x / t.n, t.y / t.n, t.z + .4), 0);
   return out;
 }
 
