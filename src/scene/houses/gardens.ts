@@ -24,6 +24,15 @@ export interface Ground {
   lawns: { kind: string; r: Pt[][] | Pt[] }[];
   /** Hedges that are a garden boundary (`border`): ribbons that count as street for the lawns, and need no fence beside them. */
   hedges?: Pt[][][];
+  /** The site plan's red outlines: a house inside one keeps its plot inside it. */
+  parcels?: Pt[][];
+  /** Land no plot may reach into (south of the estate's south boundary). */
+  cut?: Pt[][];
+  /** The estate's south boundary line: one continuous fence along it, whatever the plots do. */
+  south?: Pt[];
+  /** Hand fences: polylines to add (cut round buildings and drives) and boxes [x0, y0, x1, y1] that remove every panel whose middle lies in them. */
+  fenceAdd?: Pt[][];
+  fenceCut?: [number, number, number, number][];
 }
 
 /** Plot of the house where the fence runs on from the garage out to the road along the house line (the angled house by the roundabout). */
@@ -31,15 +40,15 @@ export const HOUSE_LINE_FENCES = ['plot-03'];
 
 /** Shared garages that stand on the party line of their pair: the boundary between the two gardens runs along the garage's rear wall, so the
     garage and its drive lie on the first owner's side and the two fences meet the ends of that wall (gm1, plot-21 and plot-22). */
-export const LINE_AT_GARAGE = ['gm1', 'ga6'];
+export const LINE_AT_GARAGE: string[] = [];   // none among the plan's garages (g01 to g52)
 
 /** Garages that count as standing in the rear garden although they start within SIDE_GARAGE of the house's rear wall: fences meet their side
     walls (ga1, on the Apple Tree Lane block, door to Mulberry Lane). */
-export const REAR_GARAGES = ['ga1'];
+export const REAR_GARAGES: string[] = [];
 
 /** Plot to the garage where its garden ends: the rear reach stops at the garage's nearest corner, so the closing fence runs from the garden's
     side fence to the garage's rear wall instead of the lawn wrapping round the garage (gw1, plot-59). */
-export const REAR_STOPS: Record<string, string> = { 'plot-59': 'gw1' };
+export const REAR_STOPS: Record<string, string> = {};
 
 const CELL = 0.125;   // the Mask raster
 const G = 0.25;       // the plot raster
@@ -49,6 +58,7 @@ const STUB = 2.5;         // m: a fence piece shorter than this with a free end 
 const POCKET = 80;        // m2: the largest pocket of open land shut in by plots (more of its edge plot than street) that is shared out
 const SIDE_GARAGE = 1.5;   // a garage whose front starts less than this behind the house's rear wall is 'beside' it
 const NEAR_DRIVE = 0.2;   // a fence keeps this far off a drive's edge (the relabelled boundary is only 0.15 m off it at a 90 degree bend, so 0.3 left gaps there)
+const SIDE_REACH = 9;   // m: a garden side open to the south boundary within this runs on to it
 const FRONT_MARGIN = 1;   // fences start this far behind the front wall
 
 /** A square raster of 0.125 m cells over the plot, filled from polygons (even-odd scanlines) and optionally grown. */
@@ -238,6 +248,42 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
     }
   }
 
+  if (ground.south) {   // a garden that ends in open land within 20 m of the south boundary runs on to it: the boundary fence is its rear fence (no second fence, no bare strip between)
+    const line = ground.south;
+    for (const p of plots) {
+      let reach = Infinity, shut = false;
+      for (const s of [p.pL + 0.5, (p.pL + p.pR) / 2, p.pR - 0.5]) {
+        const o = at(p.F, s, p.dB), d: Pt = [-p.F.front[0], -p.F.front[1]];
+        for (let i = 0; i + 1 < line.length; i++) {   // ray o + t d against segment line[i]..line[i+1]
+          const a = line[i], v = sub(line[i + 1], a), den = d[0] * v[1] - d[1] * v[0];
+          if (Math.abs(den) < 1e-9) continue;
+          const w = sub(a, o), t = (w[0] * v[1] - w[1] * v[0]) / den, u = (w[0] * d[1] - w[1] * d[0]) / den;
+          if (u >= 0 && u <= 1 && t >= -3) reach = Math.min(reach, Math.max(0, t));
+        }
+        const hit = cast(o, d, mineOf(p.h), 32);   // a building (another garden's house or garage) before the line: this garden does not reach it
+        if (hit.kind === 'b' && hit.g < reach + 0.5) shut = true;
+      }
+      if (!shut && reach <= 20) p.dB += reach + 1.5;
+      // the same sideways, for a garden that has no party wall on that side (the end of a row, or a detached house): its side runs to the boundary fence too (plot-34)
+      for (const [sgn, free] of [[-1, p.pL < p.h.unit.s0 - 0.01 || p.h.unit.s0 < 0.05], [1, p.pR > p.h.unit.s1 + 0.01 || p.h.unit.s1 > p.F.width - 0.05]] as const) {
+        if (!free) continue;
+        let side = Infinity, blockedSide = false;
+        for (const dd of [0.25, 0.5, 0.75]) {
+          const o = at(p.F, sgn < 0 ? p.pL : p.pR, p.D * dd), d: Pt = [p.F.along[0] * sgn, p.F.along[1] * sgn];
+          for (let i = 0; i + 1 < line.length; i++) {
+            const a = line[i], v = sub(line[i + 1], a), den = d[0] * v[1] - d[1] * v[0];
+            if (Math.abs(den) < 1e-9) continue;
+            const w = sub(a, o), t = (w[0] * v[1] - w[1] * v[0]) / den, u = (w[0] * d[1] - w[1] * d[0]) / den;
+            if (u >= 0 && u <= 1 && t >= 0) side = Math.min(side, t);
+          }
+          const hit = cast(o, d, mineOf(p.h), 32);
+          if (hit.kind === 'b' && hit.g < side + 0.5) blockedSide = true;
+        }
+        if (!blockedSide && side <= SIDE_REACH) { if (sgn < 0) p.pL -= side + 1.5; else p.pR += side + 1.5; }
+      }
+    }
+  }
+
   for (const [id, gid] of Object.entries(REAR_STOPS)) {
     const p = plots.find((x) => x.h.id === id), g = garages.find((x) => x.id === gid);
     if (p && g) p.dB = Math.min(p.dB, Math.min(...ringOf(g.frame, 0, g.frame.width, 0, g.frame.depth).map((q) => loc(p.F, q)[1])));
@@ -275,11 +321,18 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
   const lab = new Int16Array(W * H), best = new Float32Array(W * H).fill(Infinity), bld = new Uint8Array(W * H);
   const centre = (i: number, j: number): Pt => [x0 + (i + 0.5) * G, y0 + (j + 0.5) * G];
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (solidM.atXY(x0 + (i + 0.5) * G, y0 + (j + 0.5) * G)) lab[j * W + i] = -1;
+  const parcel = plots.map((pl) => {   // the plan's red outline round this house, if any
+    const fp = pl.h.footprint, c: Pt = [fp.reduce((a, q) => a + q[0], 0) / fp.length, fp.reduce((a, q) => a + q[1], 0) / fp.length];
+    return (ground.parcels ?? []).find((r) => inside(c, r)) ?? null;
+  });
+  const cutBoxes = (ground.cut ?? []).map((r) => ({ r, b: bbox(r) }));
   plots.forEach((pl, k) => {
     const b = bbox(rects[k]), mine = parts.filter((P) => P.plot === k);
     for (let j = Math.max(0, Math.floor((b[1] - y0) / G)); j <= Math.min(H - 1, Math.ceil((b[3] - y0) / G)); j++) for (let i = Math.max(0, Math.floor((b[0] - x0) / G)); i <= Math.min(W - 1, Math.ceil((b[2] - x0) / G)); i++) {
       const c = centre(i, j), n = j * W + i;
       if (lab[n] < 0) continue;
+      if (parcel[k] && !inside(c, parcel[k]!)) continue;
+      if (cutBoxes.some(({ r, b }) => inBox(c, b) && inside(c, r))) continue;
       const [s, d] = loc(pl.F, c);
       if (s < pl.pL || s > pl.pR || d < -pl.sb || d > pl.dB) continue;
       let dist = Infinity;
@@ -461,6 +514,44 @@ export function buildGardens(ground: Ground, houses: House[], groups: Group[], g
           from = -1;
         }
       }
+    }
+  }
+  if (ground.south) {   // the south boundary is one line of fence, end to end: panels near it are replaced by the line itself (cut round buildings and drives)
+    const line = ground.south, onLine = (p: Pt): number => Math.min(...line.slice(1).map((b, i) => { const a = line[i], v = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), v) / (dot(v, v) || 1))); return Math.hypot(p[0] - a[0] - v[0] * t, p[1] - a[1] - v[1] * t); }));
+    for (let i = fences.length - 1; i >= 0; i--) if (fences[i].every((p) => onLine(p) < 1.1)) fences.splice(i, 1);
+    const inCut = (p: Pt): boolean => (ground.cut ?? []).some((r) => inside(p, r));
+    for (let i = fences.length - 1; i >= 0; i--) {   // a panel that runs on across the line stops at it: the end beyond is cut off (a panel entirely beyond goes)
+      const [a, b] = fences[i], ia = inCut(a), ib = inCut(b);
+      if (ia && ib) { fences.splice(i, 1); continue; }
+      if (!ia && !ib) continue;
+      const [n, f] = ia ? [b, a] : [a, b];   // the end on the estate's side, the end beyond the line
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; (inCut(add(n, sub(f, n), m)) ? (hi = m) : (lo = m)); }
+      const e = add(n, sub(f, n), lo);
+      if (Math.hypot(e[0] - n[0], e[1] - n[1]) < 0.3) fences.splice(i, 1); else fences[i] = ia ? [e, n] : [n, e];
+    }
+    const free = (p: Pt): boolean => !blocked(p);
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 0.1);
+      let from = -1;
+      for (let k = 0; k <= n + 1; k++) {
+        const ok = k <= n && free(add(a, sub(b, a), k / n));
+        if (ok && from < 0) from = k;
+        if (!ok && from >= 0) {
+          const p = add(a, sub(b, a), from / n), q = add(a, sub(b, a), (k - 1) / n), l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(l / PANEL);
+          if (l >= 0.3) for (let r = 0; r < m; r++) fences.push([add(p, sub(q, p), r / m), add(p, sub(q, p), (r + 1) / m)]);
+          from = -1;
+        }
+      }
+    }
+  }
+  for (const [x0c, y0c, x1c, y1c] of ground.fenceCut ?? []) {
+    for (let i = fences.length - 1; i >= 0; i--) { const m = [(fences[i][0][0] + fences[i][1][0]) / 2, (fences[i][0][1] + fences[i][1][1]) / 2]; if (m[0] >= x0c && m[0] <= x1c && m[1] >= y0c && m[1] <= y1c) fences.splice(i, 1); }
+  }
+  for (const line of ground.fenceAdd ?? []) {
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / PANEL));
+      for (let r = 0; r < m; r++) { const p = add(a, sub(b, a), r / m), q = add(a, sub(b, a), (r + 1) / m); if (!blocked(add(p, sub(q, p), 0.5))) fences.push([p, q]); }
     }
   }
   return { lawns, fences };

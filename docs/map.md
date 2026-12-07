@@ -110,7 +110,7 @@ metres) from a fixed origin (53.5481, -0.16785), converted by the script.
   service stub, `no_sidewalk.ways`), minus roads, buildings and water; gardens, drives and fences are drawn over it, so it shows
   only where no plot reaches the road (the green's edge, the bend, the dead ends). The garden raster sees no footway either, so gardens
   run to the carriageway, fences keep 0.25 m clear of it and drives meet it directly (the in-curtilage parking of plot-22, plot-23, plot-31, plot-40 and plot-62
-  moved by 0.2 to 7.5 m as the front land opened up; no garage moved: `garages.mjs` re-places them in the same spots).
+  moved by 0.2 to 7.5 m as the front land opened up; the garages have since been replaced by the plan's, see docs/houses.md).
   The kerb or red-brown edge course stays. `road_joins` no longer rounds a footway at the Maple Walk bend (`path_r` is gone), and the earlier
   `path_cuts` correction (`aspen-north-footway`) is folded in. `tests/city.test.ts` checks that footways exist only along Mulberry Lane and Butt Lane.
 - **Aspen Lane narrowed on its north side** (`road_narrowings`, `aspen-north-narrow`, applied in `prepare.py` right after the roads

@@ -103,6 +103,11 @@
       "estimated": true,
       "p": [[-61.9, -60.35], [-58.55, -60.96], [-54.64, -61.92], [-50.74, -62.87], [-48.17, -63.28]],
       "reason": "Owner's brief: bushes along the north side of Aspen Lane's straight in place of the footpath (no_sidewalk), from the east side of plot-02 to the Maple Walk corner: a low bushy row (about 2 m) on the old footway, its crowns just clear of the kerb. It is a garden boundary (border): the gardens end at it and no fence runs beside it. Drives are routed round hedges, so no drive crosses it. Line and species estimated."
+    },
+    {
+      "id": "hedge-18-19", "name": "Hedge between plots 18 and 19", "spacing": 0.75, "jitter": 0.1, "height": 1.0, "estimated": true,
+      "p": [[-15.27, -57.81], [-24.14, -57.13]],
+      "reason": "Owner's brief: a low hedge down the middle of the front lawn between the Magnolia pair plot-18/plot-19 (the pair's party line, which faces west), from just in front of the front wall out to the edge of Maple Walk's carriageway. About 1 m high, not a garden boundary (the front gardens stay open-plan). Line and species estimated."
     }
   ],
 
@@ -143,6 +148,66 @@
       "id": "pump-fill", "kind": "grass", "estimated": true,
       "ring": [[-51.5, 24.3], [-47.1, 30.9], [-35.1, 23.3], [-39.5, 15.9], [-47.1, 8.8]],
       "reason": "Grass patch over the footprint of the removed water-treatment/pumping compound, so the green stays continuous (the mapped green outline wraps around the compound)."
+    },
+    {
+      "id": "fill-se", "kind": "verge", "estimated": true,
+      "ring": [[8.4, -101.9], [8.1, -101.4], [7.2, -101.0], [7.4, -100.0], [10.2, -100.3], [10.7, -99.9], [15.3, -100.5], [15.7, -100.1], [24.2, -101.3], [24.3, -102.8], [70.1, -109.3], [70.9, -105.4], [72.6, -105.6], [73.0, -105.1], [78.1, -105.8], [78.6, -105.4], [83.7, -106.1], [84.1, -105.7], [87.4, -106.3], [87.2, -108.1], [87.6, -108.6], [87.2, -111.7], [87.7, -112.1], [87.1, -113.0]],
+      "reason": "Grass over a gap (about 138 m2, near 55,-103) that no garden, green or verge covered, which drew as bare ground."
+    },
+    {
+      "id": "fill-garage-04", "kind": "verge", "estimated": true,
+      "ring": [[-60.2, -16.0], [-60.7, -15.6], [-60.2, -12.5], [-60.7, -12.1], [-60.2, -8.9], [-60.7, -8.6], [-60.2, -5.4], [-60.7, -5.1], [-60.6, -4.3], [-59.7, -3.7], [-56.5, -4.1], [-56.1, -3.7], [-52.9, -4.1], [-52.9, -5.5], [-53.4, -5.9], [-53.9, -9.5], [-53.5, -10.0], [-54.4, -19.6], [-57.4, -19.4], [-57.8, -19.9], [-60.4, -19.5]],
+      "reason": "Grass over a gap (about 87 m2, near -66,-25) that no garden, green or verge covered, which drew as bare ground."
+    },
+    {
+      "id": "fill-nw", "kind": "verge", "estimated": true,
+      "ring": [[-84.7, 18.2], [-85.1, 18.7], [-79.3, 60.3], [-78.9, 60.6], [-75.3, 60.1], [-75.0, 59.7], [-76.1, 52.2], [-75.6, 51.7], [-78.5, 31.3], [-78.1, 30.8], [-80.9, 10.9], [-80.4, 10.5], [-81.0, 6.4], [-80.3, 6.3], [-79.9, 6.7], [-77.8, 6.4], [-77.4, 6.9], [-75.7, 6.7], [-75.3, 7.1], [-73.7, 6.9], [-73.3, 7.3], [-71.1, 7.0], [-70.8, 7.5], [-67.0, 7.5], [-66.6, 7.9], [-64.5, 7.6], [-64.1, 8.0], [-60.4, 8.0], [-60.0, 8.5], [-57.8, 8.2], [-57.5, 8.6], [-55.8, 8.4], [-55.4, 8.8], [-53.2, 8.5], [-52.8, 9.0], [-51.0, 8.6], [-51.3, 5.8], [-51.7, 5.5], [-55.3, 6.0], [-55.7, 5.6], [-59.3, 6.1], [-59.7, 5.6], [-61.4, 5.9], [-61.8, 5.4], [-65.5, 5.4], [-65.7, 5.0], [-67.0, 5.1], [-67.4, 4.7], [-69.1, 4.9], [-69.4, 4.5], [-70.6, 4.6], [-71.0, 4.2], [-74.7, 4.2], [-75.0, 3.8], [-76.3, 3.9], [-76.6, 3.5], [-80.4, 3.5], [-80.6, 3.1], [-82.5, 2.8], [-82.8, 2.3], [-85.6, 2.2], [-86.7, 3.7]],
+      "reason": "Grass over a gap (about 294 m2, near -82,-4) that no garden, green or verge covered, which drew as bare ground."
+    },
+    {
+      "id": "gap-1", "kind": "verge", "estimated": true,
+      "ring": [[-1.93, -100.7], [-1.85, -100.16], [-1.11, -100.26], [-1.07, -100.02], [8.38, -101.35], [8.35, -101.59], [8.6, -101.63], [8.52, -102.17]],
+      "reason": "Grass over a gap (about 4.9 m2, scene 7,-106) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-2", "kind": "verge", "estimated": true,
+      "ring": [[24.0, -90.46], [23.75, -90.43], [24.0, -88.65], [24.25, -88.68], [24.39, -87.69], [24.64, -87.72], [24.78, -86.73], [25.02, -86.77], [25.2, -85.53], [25.44, -85.57], [25.58, -84.58], [25.83, -84.61], [26.07, -82.88], [26.87, -82.99], [26.83, -83.24], [27.08, -83.27], [26.9, -84.56], [26.65, -84.52], [26.51, -85.51], [26.26, -85.48], [26.13, -86.47], [25.88, -86.44], [25.74, -87.43], [25.49, -87.39], [25.32, -88.63], [25.07, -88.59], [24.72, -91.07], [23.93, -90.96]],
+      "reason": "Grass over a gap (about 5.0 m2, scene 27,-89) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-3", "kind": "verge", "estimated": true,
+      "ring": [[70.22, -90.34], [70.76, -90.42], [70.16, -94.68], [69.62, -94.6]],
+      "reason": "Grass over a gap (about 1.0 m2, scene 72,-88) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-4", "kind": "verge", "estimated": true,
+      "ring": [[-18.29, -69.83], [-18.04, -69.86], [-18.01, -69.61], [-15.48, -69.97], [-15.52, -70.22], [-12.05, -70.7], [-12.2, -71.74], [-16.41, -71.15], [-16.44, -71.4], [-18.72, -71.08], [-18.64, -70.53], [-18.39, -70.57]],
+      "reason": "Grass over a gap (about 5.6 m2, scene -16,-79) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-5", "kind": "verge", "estimated": true,
+      "ring": [[79.25, -40.42], [79.39, -39.43], [79.14, -39.39], [79.26, -38.6], [81.78, -38.95], [81.75, -39.2], [82.98, -39.37], [82.91, -39.92], [82.41, -39.85], [82.38, -40.1], [81.88, -40.03], [81.85, -40.28], [81.35, -40.21], [81.32, -40.45], [80.82, -40.38], [80.79, -40.63], [80.29, -40.56], [80.26, -40.81], [80.01, -40.77], [79.97, -41.02], [79.43, -40.95], [79.5, -40.45]],
+      "reason": "Grass over a gap (about 3.6 m2, scene 75,-35) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-6", "kind": "verge", "estimated": true,
+      "ring": [[56.61, -32.64], [57.41, -32.75], [57.27, -33.74], [57.51, -33.78], [57.37, -34.82], [56.82, -34.74], [56.89, -34.24], [56.4, -34.17]],
+      "reason": "Grass over a gap (about 0.8 m2, scene 51,-32) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-7", "kind": "verge", "estimated": true,
+      "ring": [[-12.48, -15.91], [-12.37, -15.12], [-12.12, -15.15], [-12.05, -14.66], [-10.02, -14.94], [-10.06, -15.19], [-7.83, -15.5], [-7.86, -15.75], [-5.64, -16.06], [-5.71, -16.61], [-8.43, -16.23], [-8.47, -16.47]],
+      "reason": "Grass over a gap (about 4.0 m2, scene -18,-24) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-8", "kind": "verge", "estimated": true,
+      "ring": [[82.26, 9.7], [82.8, 9.63], [82.06, 4.38], [81.52, 4.46]],
+      "reason": "Grass over a gap (about 1.2 m2, scene 70,12) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
+    },
+    {
+      "id": "gap-9", "kind": "verge", "estimated": true,
+      "ring": [[84.17, 21.55], [84.72, 21.48], [84.19, 17.71], [83.65, 17.79]],
+      "reason": "Grass over a gap (about 0.9 m2, scene 70,24) that no garden, green or verge covered and that drew as bare ground (a wedge between a garden, a footway and the south fence)."
     },
     {
       "id": "basin", "kind": "basin", "estimated": true,
@@ -198,7 +263,8 @@
     {"k": "lamp", "x": -101.9, "y": -42.7},
     {"k": "lamp", "x": -106.3, "y": -69.7},
     {"k": "lamp", "x": -31.2, "y": -69.5, "estimated": true, "reason": "Hand-placed (owner's brief): the lamp at the top of Maple Walk's corner, at the road's edge (the footway there is gone, see no_sidewalk) in front of the semi-detached pair plot-14/plot-15 where Maple Walk bends into Aspen Lane, on the line of the pair's party wall. Not surveyed."},
-    {"k": "bench-large", "x": -72.1, "y": -8.4, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, midway along the green's frontage, 2 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."}
+    {"k": "bench-large", "x": -72.1, "y": -8.4, "face": 97.5, "estimated": true, "reason": "Hand-placed (owner's brief): a bench on the roundabout-green lawn about 1.8 times the kit's bench, midway along the green's frontage, 2 m back from the south edge of Mulberry Lane's footway and facing the footway (north-ish; face is the direction it looks, ENU degrees from east). The kit's own bench (k bench) is drawn at a fixed size facing south, so src/engine/journeys.js draws this one. Position estimated."},
+    {"k": "sign-roundabout", "x": -80.00, "y": -5.73, "face": 16, "estimated": true, "reason": "Hand-placed (owner's photo): the blue mini-roundabout sign on its slim pole on the south footway of Mulberry Lane, at the road side of the footway (0.4 m back from the kerb) next to the give-way dashes, 7.6 m from the roundabout centre, facing the traffic that comes in from the east (drawn by src/engine/journeys.js). Position estimated."}
   ],
   "furniture_reason": "Illustrative street lamps (tools/map/lamps.py): slim columns at the back of the footway (Mulberry Lane, Butt Lane) or, on the four spur streets that have none (no_sidewalk), at the road's edge just off the carriageway, about 27 m apart, alternating sides, clear of drive mouths, junction corners and the roundabout. Not surveyed. Any lamp in the scene stops the kit adding its own every 24 m along every pedestrian route.",
 
@@ -213,349 +279,739 @@
 
   "add_buildings": [
     {
-      "id": "gp4",
+      "id": "g01",
       "type": "garage",
       "centre": [
-        -75.5,
-        -48.5
+        7.66,
+        21.22
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 90.18,
+      "angle": -86.92,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-02 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 61); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gp3",
+      "id": "g03",
       "type": "garage",
       "centre": [
-        -76.3,
-        -34.6
+        24.05,
+        15.64
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 115.66,
+      "angle": -87.18,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-03 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 62); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gp1",
+      "id": "g04",
       "type": "garage",
       "centre": [
-        -55.8,
-        -15
+        26.95,
+        15.78
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 82.41,
+      "angle": -87.18,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-04 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 63); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm6",
+      "id": "g05",
       "type": "garage",
       "centre": [
-        -46.8,
-        -33.3
+        41.9,
+        11.92
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 179.68,
+      "angle": -105.24,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-05 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 64); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm7",
+      "id": "g06",
       "type": "garage",
       "centre": [
-        -43.9,
-        -46.4
+        44.71,
+        11.15
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 0.8,
+      "angle": -105.24,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-07 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 65); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gp2",
+      "id": "g08",
       "type": "garage",
       "centre": [
-        -43.7,
-        -62.4
+        60.05,
+        6.64
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 0.8,
+      "angle": -96.66,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-08 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 66); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm8",
+      "id": "g09",
       "type": "garage",
       "centre": [
-        -36.5,
-        -92.5
+        62.94,
+        6.31
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 97.15,
+      "angle": -96.66,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-14 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 67); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm9",
+      "id": "g11",
       "type": "garage",
       "centre": [
-        -19.9,
-        -90.4
+        86.73,
+        4.13
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 97.15,
+      "angle": -93.03,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-15 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 69); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm3",
+      "id": "g12",
       "type": "garage",
       "centre": [
-        -6.3,
-        -48.7
+        -52.81,
+        -12.79
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 175.57,
+      "angle": -97.41,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-18 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 4); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm10",
+      "id": "g13",
       "type": "garage",
       "centre": [
-        -5.4,
-        -35.2
+        -46.77,
+        -21.61
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 163.69,
+      "angle": -8.1,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-20 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 5); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm1",
+      "id": "g14",
       "type": "garage",
       "centre": [
-        -3.5,
-        -25.7
+        2.38,
+        -25.13
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 71.79,
+      "angle": -91.64,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-21 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 21); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm2",
+      "id": "g15",
       "type": "garage",
       "centre": [
-        9.4,
-        -37.2
+        5.29,
+        -25.22
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 90.05,
+      "angle": -91.64,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-24 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 23); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm4",
+      "id": "g16",
       "type": "garage",
       "centre": [
-        14.6,
-        -49.4
+        -2.04,
+        -35.51
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 178.81,
+      "angle": -13.81,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-26 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 22); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gm5",
+      "id": "g17",
       "type": "garage",
       "centre": [
-        8.5,
-        -65.3
+        7.99,
+        -35.5
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 179.12,
+      "angle": -2.27,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-27 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 24); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gs1",
+      "id": "g18",
       "type": "garage",
       "centre": [
-        9.2,
-        -100.4
+        58.34,
+        -39.94
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 178.85,
+      "angle": -92.6,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-30 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 39); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gs2",
+      "id": "g19",
       "type": "garage",
       "centre": [
-        44.2,
-        -97.3
+        61.25,
+        -40.08
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 87.65,
+      "angle": -92.6,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-32 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 40); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "gs3",
+      "id": "g20",
       "type": "garage",
       "centre": [
-        84.3,
-        -103.6
+        -59.48,
+        -38.2
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 177.63,
+      "angle": -173.19,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-34 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 3); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga2",
+      "id": "g21",
       "type": "garage",
       "centre": [
-        55.5,
-        -47.5
+        -59.14,
+        -41.09
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 170.75,
+      "angle": -173.19,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-35 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 2); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga1",
+      "id": "g22",
       "type": "garage",
       "centre": [
-        54.3,
-        -39.7
+        55.37,
+        -44.84
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 78.43,
+      "angle": -13.67,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-36 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 37); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga3",
+      "id": "g23",
       "type": "garage",
       "centre": [
-        54.95,
-        -50.86
+        -51.02,
+        -45.36
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 170.75,
+      "angle": -179.28,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-37 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 6); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga4",
+      "id": "g24",
       "type": "garage",
       "centre": [
-        52.1,
-        -64.8
+        -0.84,
+        -47.87
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 84.07,
+      "angle": -5.26,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-38 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 20); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga6",
+      "id": "g25",
       "type": "garage",
       "centre": [
-        55.48,
-        -65.15
+        7.56,
+        -48.42
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 84.07,
+      "angle": -179.77,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-39 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 25); position from the plan registration, about +/-1 m."
     },
     {
-      "id": "ga5",
+      "id": "g26",
       "type": "garage",
       "centre": [
-        70.2,
-        -55.4
+        54.68,
+        -47.67
       ],
       "size": [
-        5.2,
-        3.4
+        5.6,
+        2.9
       ],
-      "angle": 179.29,
+      "angle": -13.67,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-42 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 38); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g27",
+      "type": "garage",
+      "centre": [
+        -50.99,
+        -48.27
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -179.28,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 7); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g28",
+      "type": "garage",
+      "centre": [
+        -1.11,
+        -50.77
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -5.26,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 18); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g29",
+      "type": "garage",
+      "centre": [
+        7.57,
+        -51.33
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -179.77,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 26); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g30",
+      "type": "garage",
+      "centre": [
+        63.85,
+        -54.94
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": 178.62,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 41); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g31",
+      "type": "garage",
+      "centre": [
+        63.78,
+        -57.85
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": 178.62,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 42); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g32",
+      "type": "garage",
+      "centre": [
+        -50.36,
+        -61.34
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -8.95,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 8); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g33",
+      "type": "garage",
+      "centre": [
+        -2.91,
+        -67.15
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -1.63,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 19); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g34",
+      "type": "garage",
+      "centre": [
+        4.98,
+        -65.93
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -1.55,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 27); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g35",
+      "type": "garage",
+      "centre": [
+        57.2,
+        -64.84
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -90.24,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 35); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g36",
+      "type": "garage",
+      "centre": [
+        60.11,
+        -64.85
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -90.24,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 36); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g37",
+      "type": "garage",
+      "centre": [
+        -2.99,
+        -70.06
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -1.63,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 17); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g38",
+      "type": "garage",
+      "centre": [
+        4.49,
+        -81.7
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -179.29,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (white outline, plot 28); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g39",
+      "type": "garage",
+      "centre": [
+        -75.0,
+        -85.11
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -97.05,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 1); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g40",
+      "type": "garage",
+      "centre": [
+        -72.11,
+        -85.47
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -97.05,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 9); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g41",
+      "type": "garage",
+      "centre": [
+        -58.9,
+        -87.26
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -96.97,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 10); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g42",
+      "type": "garage",
+      "centre": [
+        -56.01,
+        -87.62
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -96.97,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 11); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g43",
+      "type": "garage",
+      "centre": [
+        -41.29,
+        -88.67
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -91.31,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 12); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g44",
+      "type": "garage",
+      "centre": [
+        -38.38,
+        -88.74
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -91.31,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 14); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g45",
+      "type": "garage",
+      "centre": [
+        -20.63,
+        -94.32
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -79.44,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 15); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g46",
+      "type": "garage",
+      "centre": [
+        -17.77,
+        -93.79
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -79.44,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 16); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g47",
+      "type": "garage",
+      "centre": [
+        25.77,
+        -97.43
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -92.11,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 30); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g48",
+      "type": "garage",
+      "centre": [
+        28.68,
+        -97.53
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -92.11,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 29); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g49",
+      "type": "garage",
+      "centre": [
+        41.53,
+        -99.51
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -92.08,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 31); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g50",
+      "type": "garage",
+      "centre": [
+        44.44,
+        -99.62
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -92.08,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 32); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g51",
+      "type": "garage",
+      "centre": [
+        68.66,
+        -102.36
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -88.58,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 33); position from the plan registration, about +/-1 m."
+    },
+    {
+      "id": "g52",
+      "type": "garage",
+      "centre": [
+        71.57,
+        -102.29
+      ],
+      "size": [
+        5.6,
+        2.9
+      ],
+      "angle": -88.58,
+      "estimated": true,
+      "reason": "Garage bay read off the 2016 site plan (grey outline, plot 34); position from the plan registration, about +/-1 m."
     },
     {
       "id": "gm11",
@@ -570,7 +1026,7 @@
       ],
       "angle": 76.15,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM. Placed beside or behind plot-59 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM, beside plot-59 and shared with plot-58. Kept from the first placement (before the 2016 site plan): the plan's bays for plots 58 and 59 were judged wrong, so this stands in their place. Position estimated."
     },
     {
       "id": "gw1",
@@ -585,84 +1041,8 @@
       ],
       "angle": 116.15,
       "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-60 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gw2",
-      "type": "garage",
-      "centre": [
-        6.6,
-        22.1
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 93.27,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-61 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gw3",
-      "type": "garage",
-      "centre": [
-        25.7,
-        24.8
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 75.15,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-63 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gw4",
-      "type": "garage",
-      "centre": [
-        44.3,
-        15.2
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 75.15,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-64 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gw5",
-      "type": "garage",
-      "centre": [
-        63.8,
-        10.8
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 85.16,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-67 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
-    },
-    {
-      "id": "gw6",
-      "type": "garage",
-      "centre": [
-        85.8,
-        4
-      ],
-      "size": [
-        5.2,
-        3.4
-      ],
-      "angle": 95.78,
-      "estimated": true,
-      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM. Placed beside or behind plot-69 with its walls parallel to the house and its front level with the house's rear half (tools/map/garages.mjs); position estimated."
+      "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM, beside plot-60 (owner's photo: a garage beside the house at the corner of the Walnut Lane / Mulberry Lane green). Kept from the first placement, because the plan has no bay for plot 60. Position estimated."
     }
   ],
-
   "clear_quay": { "reason": "prep.py gives mapped water a stone quay coping and shade; a muddy beck/drain has banks, not quays. quay, quayShade and shore are emptied." }
 }

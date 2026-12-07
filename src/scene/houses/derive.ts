@@ -2,7 +2,7 @@
    drives. Pure and deterministic; no Vite imports (tests run it in Node). */
 import type { Chimney, Confidence, Driveway, Frame, FrontGable, Garage, Group, House, HouseData, HouseForm, Opening, OpeningKind, ParkingSpot, Pt, WallOpenings } from './types.ts';
 import { SPECS, type TypeSpec } from './specs.ts';
-import { DRIVE_KEEP_OFF, FIRST_FLOOR, GARAGES, GARAGE_DOORS, LIGHT_HOUSE, PLOTS, TURNS } from './plots.ts';
+import { DRIVE_KEEP_OFF, FENCE_ADD, FENCE_CUT, FIRST_FLOOR, GARAGES, GARAGE_DOORS, LIGHT_HOUSE, PARCELS, PLOTS, SOUTH_CUT, SOUTH_LINE, TURNS } from './plots.ts';
 import { buildGardens } from './gardens.ts';
 import { Grid, add, along, angle, ccw, centroid, dot, inRings, len, nearestOnRings, distToRing, pathLength, ribbon, rot, round, roundPt, sub, unit, ringDistance } from './geometry.ts';
 
@@ -214,7 +214,11 @@ export function buildInventory(scene: SceneInput): HouseData {
       const doorOp = frontGround.find((o) => o.k === 'door' || o.k === 'arch');
       const dm: Opening = doorOp ?? { k: 'door', s: 0, w: 1 };
       const ff = FIRST_FLOOR[idOf(u.k)];
-      const frontFirst = ff?.front ? evenly(uw, ff.front, 1.25) : sp.first ? evenly(uw, sp.first, 1.25) : [];
+      // an Ash house (photographed on plots 14 and 15): one first-floor window over the big ground-floor window, one in the shared gable beside the party wall
+      const bigWin = sp.gable === 'ash-pair' ? frontGround.find((o) => o.k === 'bigwin') : undefined;
+      const frontFirst = ff?.front ? evenly(uw, ff.front, 1.25)
+        : bigWin ? [bigWin.s, form === 'semi-right' ? 0.95 : round(uw - 0.95)].sort((a, b) => a - b).map((s) => ({ k: 'win' as OpeningKind, s, w: 1.25 }))
+        : sp.first ? evenly(uw, sp.first, 1.25) : [];
       // first-floor windows sit over the ground-floor rhythm when there are three
       const rearGround = spread(uw, uw > 5.5 ? ['win', 'french', 'win'] : ['win', 'french'], null);
       const rearFirst = ff?.rear ? evenly(uw, ff.rear, 1.25, 1.2) : sp.storeys >= 2 ? evenly(uw, uw > 5.5 ? 3 : 2, 1.25) : [];
@@ -295,7 +299,8 @@ export function buildInventory(scene: SceneInput): HouseData {
       }
     }
     const entry = straight ? roundPt(route[route.length - 1]) : roundPt(nearestOnRings(route[route.length - 1], roadRings).q);
-    const path: Pt[] = [nose, tail, ...route.slice(1), ...(straight ? [] : [entry])].map((p) => roundPt(p));
+    let path: Pt[] = [nose, tail, ...route.slice(1), ...(straight ? [] : [entry])].map((p) => roundPt(p));
+    if (path.length > 3 && len(sub(path[2], path[1])) < 0.8 && dot(sub(path[1], path[0]), sub(path[2], path[1])) < 0) path.splice(2, 1);   // a first route cell a step back towards the pad would fold the drive's ribbon over the parking place
     const spots: ParkingSpot[] = [{ x: round(spotC[0]), y: round(spotC[1]), heading: angle(heading) }];
     if (extra.big && pathLength(path) > 11) {
       // a second car stands in line behind the first: the first place along the drive a car-length clear of it (and of every other drive's spots)
@@ -306,7 +311,9 @@ export function buildInventory(scene: SceneInput): HouseData {
         break;
       }
     }
-    return { drive: { id: '', houseId: extra.houseId, garageId: extra.garageId, polygon: ribbon(path, 2.8), spots, entry, path }, len: pathLength(path) };
+    // a route that sets off from the pad's tail back towards the garage doubles the car back past its own door: dearer than any honest route
+    const turnsBack = route.length >= 2 && dot(unit(sub(route[1], route[0])), heading) > 0.3;
+    return { drive: { id: '', houseId: extra.houseId, garageId: extra.garageId, polygon: ribbon(path, 2.8), spots, entry, path }, len: pathLength(path) + (turnsBack ? 40 : 0) };
   };
   /** A 4.6 x 1.86 m car with a little margin fits at `c` along `hd`: no building, water, green or carriageway under it. */
   const carClear = (c: Pt, hd: Pt): boolean => {
@@ -399,7 +406,10 @@ export function buildInventory(scene: SceneInput): HouseData {
     h.driveway = r.drive.id;
   }
   for (const h of houses) if (h.garage && !h.driveway) throw new Error(h.id);
+  for (const d of driveways) {   // a second car whose place a later drive's own first place came within reach of is dropped
+    if (d.spots.length > 1 && driveways.some((o) => o !== d && o.spots.some((sp) => len(sub([sp.x, sp.y], [d.spots[1].x, d.spots[1].y])) < MIN_SPOT_GAP))) d.spots.length = 1;
+  }
   driveways.sort((a, b) => a.id.localeCompare(b.id));
-  const gardens = buildGardens({ half: scene.meta.half, roads: scene.roads, paths: scene.paths, water: scene.water, lawns: scene.lawns, hedges: (scene.hedges ?? []).filter((h) => h.border).map((h) => [ribbon(h.p, h.width)]) }, houses, groups, garages, driveways);
+  const gardens = buildGardens({ half: scene.meta.half, roads: scene.roads, paths: scene.paths, water: scene.water, lawns: scene.lawns, hedges: (scene.hedges ?? []).filter((h) => h.border).map((h) => [ribbon(h.p, h.width)]), parcels: PARCELS, cut: [SOUTH_CUT], south: SOUTH_LINE, fenceAdd: FENCE_ADD, fenceCut: FENCE_CUT }, houses, groups, garages, driveways);
   return { houses, groups, garages, driveways, gardens, lightHouse: LIGHT_HOUSE };
 }

@@ -102,7 +102,7 @@ npm run map                                          # .venv/bin/python -I tools
 | `src/scene/seasonKey.ts` | Composes the season string sent to the workers |
 | `tests/` | Node test runner suites (see Checks) |
 | `docs/` | `map.md` (map and corrections), `houses.md` (house inventory method), `research.md` (sources and findings) |
-| `tools/map/` | Map authoring: `prepare.py`, `corrections.json`, `lamps.py`, `preview.py` |
+| `tools/map/` | Map authoring: `prepare.py`, `corrections.json`, `lamps.py`, `preview.py`, `plan.py` and `plan.json` (the 2016 site plan's garages, parcels and south boundary), `plan-nudge.mjs` |
 | `tools/audit-public.mjs`, `public-assets.json` | Public-asset allowlist and deployment audit |
 | `tools/render.mjs`, `qa.mjs`, `icons.mjs`, `render-social.mjs` | Screenshot checks, a small Chrome driver for scripted QA (see its header), raster icons, social images |
 | `vendor/pocket-city/` | Pocket City kit and map scripts with licence and `NOTICE.md` (kit files are never edited) |

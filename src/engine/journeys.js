@@ -214,6 +214,23 @@ if (BENCHES.length) {
   };
 }
 
+/* ---------- 2d. the mini-roundabout sign ----------
+   scene.furniture item {k:'sign-roundabout', x, y, a} (a: the way its face looks, scene degrees): the blue round "roundabout" sign on a
+   slim pole, as on the approach to the roundabout (the kit has no road signs). Three small white dots stand for its three arrows. */
+for (const fu of (SCENE.furniture || []).filter(f => f.k === 'sign-roundabout')) {
+  const r = (fu.a || 0) * Math.PI / 180, f = [Math.cos(r), Math.sin(r)], u = [-f[1], f[0]], R = .42, z0 = 2.15;
+  const disc = (rad, off, cu = 0, cz = 0) => Array.from({ length: 14 }, (_, i) => { const t = i * Math.PI / 7; return [fu.x + f[0] * off + u[0] * (cu + Math.cos(t) * rad), fu.y + f[1] * off + u[1] * (cu + Math.cos(t) * rad), z0 + cz + Math.sin(t) * rad]; });
+  const draw = () => {
+    let g = stick([fu.x, fu.y, 0], [fu.x, fu.y, z0 - R + .02], .045, '#5d6265');
+    if (vis([f[0], f[1], 0])) {
+      g += shape(disc(R, .04), '#f2f2ee', .5) + shape(disc(R - .05, .045), '#2b63b3', .5);
+      for (let k = 0; k < 3; k++) { const t = Math.PI / 2 + k * 2 * Math.PI / 3; g += shape(disc(.06, .05, Math.cos(t) * .17, Math.sin(t) * .17), '#f2f2ee', .5); }
+    } else g += shape(disc(R, -.04), '#8c9094', .5);
+    return g;
+  };
+  streetFurniture.push(obj([[fu.x - .15, fu.y - .15], [fu.x + .15, fu.y - .15], [fu.x + .15, fu.y + .15], [fu.x - .15, fu.y + .15]], z0 + R, draw));
+}
+
 /* ---------- 3. cars ----------
    At night a moving car shows two white headlights at the front and two red tail lights at the back (the kit's light
    faces, recoloured with colours in LIT so the dusk wash leaves them bright, plus a small bright dot on each), throws a

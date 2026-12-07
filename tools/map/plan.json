@@ -1,0 +1,1325 @@
+{
+ "_about": "Garages read off the 2016 site plan (docs/site-plan-rev-o.png, DM/0054/16/FUL 1245009): every bay, a double garage being two bays. px = bay centre in the image, axis = its long (door-to-back) axis in image degrees, door = which end of that axis is the door (+1 / -1), owner = plot number. Registration fits the plan to the scene (similarity from the coloured Ash/Walnut pairs, then the 14 residuals blended back by inverse-distance weighting). tools/map/plan.py turns this into the add_buildings garages of corrections.json.",
+ "registration": {
+  "scale_px_per_m": 8.5154,
+  "rot_rad": 0.10517,
+  "tx": -224.911,
+  "ty": 98.971,
+  "control": [
+   {
+    "scene": [
+     54.58,
+     -9.34
+    ],
+    "dx": -1.46,
+    "dy": 0.99
+   },
+   {
+    "scene": [
+     9.68,
+     -32.61
+    ],
+    "dx": 0.76,
+    "dy": -0.32
+   },
+   {
+    "scene": [
+     40.21,
+     -35.41
+    ],
+    "dx": 0.98,
+    "dy": -0.57
+   },
+   {
+    "scene": [
+     42.16,
+     -52.8
+    ],
+    "dx": 0.46,
+    "dy": 0.32
+   },
+   {
+    "scene": [
+     -45.73,
+     -67.04
+    ],
+    "dx": 1.91,
+    "dy": 0.01
+   },
+   {
+    "scene": [
+     43.73,
+     -65.39
+    ],
+    "dx": -0.21,
+    "dy": 0.18
+   },
+   {
+    "scene": [
+     -63.99,
+     -89.75
+    ],
+    "dx": -0.06,
+    "dy": 0.1
+   },
+   {
+    "scene": [
+     -26.85,
+     -92.56
+    ],
+    "dx": -1.19,
+    "dy": -0.36
+   },
+   {
+    "scene": [
+     40.89,
+     21.93
+    ],
+    "dx": 0.57,
+    "dy": 0.14
+   },
+   {
+    "scene": [
+     61.43,
+     18.67
+    ],
+    "dx": 0.22,
+    "dy": -0.07
+   },
+   {
+    "scene": [
+     -13.85,
+     -3.21
+    ],
+    "dx": -1.34,
+    "dy": 0.8
+   },
+   {
+    "scene": [
+     -19.56,
+     -31.92
+    ],
+    "dx": 1.34,
+    "dy": -0.43
+   },
+   {
+    "scene": [
+     68.61,
+     -42.69
+    ],
+    "dx": -0.83,
+    "dy": -0.14
+   },
+   {
+    "scene": [
+     -8.51,
+     -88.5
+    ],
+    "dx": -1.15,
+    "dy": -0.64
+   }
+  ]
+ },
+ "garages": [
+  {
+   "id": "g01",
+   "px": [
+    1783,
+    906
+   ],
+   "axis": 84,
+   "door": -1,
+   "owner": 61,
+   "kind": "white"
+  },
+  {
+   "id": "g03",
+   "px": [
+    1922.4,
+    949.4
+   ],
+   "axis": 84.8,
+   "door": -1,
+   "owner": 62,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -0.1,
+    0.23
+   ]
+  },
+  {
+   "id": "g04",
+   "px": [
+    1946.7,
+    947.2
+   ],
+   "axis": 85.4,
+   "door": -1,
+   "owner": 63,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -0.1,
+    0.23
+   ]
+  },
+  {
+   "id": "g05",
+   "px": [
+    2067.6,
+    955.2
+   ],
+   "axis": 102.7,
+   "door": -1,
+   "owner": 64,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.86,
+    -2.08
+   ]
+  },
+  {
+   "id": "g06",
+   "px": [
+    2091.3,
+    960.4
+   ],
+   "axis": 101.6,
+   "door": -1,
+   "owner": 65,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.86,
+    -2.08
+   ]
+  },
+  {
+   "id": "g08",
+   "px": [
+    2232.4,
+    988.1
+   ],
+   "axis": 92.5,
+   "door": -1,
+   "owner": 66,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0,
+    -3
+   ]
+  },
+  {
+   "id": "g09",
+   "px": [
+    2256.9,
+    989.2
+   ],
+   "axis": 92.5,
+   "door": -1,
+   "owner": 67,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0,
+    -3
+   ]
+  },
+  {
+   "id": "g11",
+   "px": [
+    2458.5,
+    1026.5
+   ],
+   "axis": 90,
+   "door": 1,
+   "owner": 69,
+   "kind": "grey"
+  },
+  {
+   "id": "g12",
+   "px": [
+    1273,
+    1210
+   ],
+   "axis": 96,
+   "door": -1,
+   "owner": 4,
+   "kind": "white"
+  },
+  {
+   "id": "g13",
+   "px": [
+    1326,
+    1283
+   ],
+   "axis": 6,
+   "door": 1,
+   "owner": 5,
+   "kind": "white"
+  },
+  {
+   "id": "g14",
+   "px": [
+    1745,
+    1297.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 21,
+   "kind": "grey"
+  },
+  {
+   "id": "g15",
+   "px": [
+    1769.5,
+    1297.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 23,
+   "kind": "grey"
+  },
+  {
+   "id": "g16",
+   "px": [
+    1710,
+    1387
+   ],
+   "axis": 12,
+   "door": 1,
+   "owner": 22,
+   "kind": "white"
+  },
+  {
+   "id": "g17",
+   "px": [
+    1796,
+    1384
+   ],
+   "axis": 0,
+   "door": 1,
+   "owner": 24,
+   "kind": "white"
+  },
+  {
+   "id": "g18",
+   "px": [
+    2229.5,
+    1408.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 39,
+   "kind": "grey"
+  },
+  {
+   "id": "g19",
+   "px": [
+    2253.5,
+    1408.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 40,
+   "kind": "grey"
+  },
+  {
+   "id": "g20",
+   "px": [
+    1218.1,
+    1428
+   ],
+   "axis": 170.5,
+   "door": 1,
+   "owner": 3,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.25,
+    0
+   ]
+  },
+  {
+   "id": "g21",
+   "px": [
+    1223.9,
+    1451.8
+   ],
+   "axis": 171.3,
+   "door": 1,
+   "owner": 2,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.25,
+    0
+   ]
+  },
+  {
+   "id": "g22",
+   "px": [
+    2204.1,
+    1451.6
+   ],
+   "axis": 11.3,
+   "door": 1,
+   "owner": 37,
+   "kind": "grey"
+  },
+  {
+   "id": "g23",
+   "px": [
+    1293.2,
+    1486.2
+   ],
+   "axis": 177,
+   "door": -1,
+   "owner": 6,
+   "kind": "grey",
+   "lock": true
+  },
+  {
+   "id": "g24",
+   "px": [
+    1718.3,
+    1498.2
+   ],
+   "axis": 3.3,
+   "door": -1,
+   "owner": 20,
+   "kind": "grey",
+   "shift": [
+    0.9,
+    0.75
+   ]
+  },
+  {
+   "id": "g25",
+   "px": [
+    1796.4,
+    1498.8
+   ],
+   "axis": 178.4,
+   "door": -1,
+   "owner": 25,
+   "kind": "grey",
+   "shift": [
+    0.19,
+    0.46
+   ]
+  },
+  {
+   "id": "g26",
+   "px": [
+    2198.7,
+    1475.3
+   ],
+   "axis": 11.7,
+   "door": 1,
+   "owner": 38,
+   "kind": "grey"
+  },
+  {
+   "id": "g27",
+   "px": [
+    1291.9,
+    1510.8
+   ],
+   "axis": 177,
+   "door": -1,
+   "owner": 7,
+   "kind": "grey",
+   "lock": true
+  },
+  {
+   "id": "g28",
+   "px": [
+    1716.9,
+    1522.3
+   ],
+   "axis": 3.5,
+   "door": -1,
+   "owner": 18,
+   "kind": "grey",
+   "shift": [
+    0.9,
+    0.75
+   ]
+  },
+  {
+   "id": "g29",
+   "px": [
+    1797,
+    1522.9
+   ],
+   "axis": 177.5,
+   "door": -1,
+   "owner": 26,
+   "kind": "grey",
+   "shift": [
+    0.19,
+    0.46
+   ]
+  },
+  {
+   "id": "g30",
+   "px": [
+    2282,
+    1535.7
+   ],
+   "axis": 178.2,
+   "door": -1,
+   "owner": 41,
+   "kind": "grey"
+  },
+  {
+   "id": "g31",
+   "px": [
+    2282.5,
+    1559.5
+   ],
+   "axis": 0,
+   "door": -1,
+   "owner": 42,
+   "kind": "grey"
+  },
+  {
+   "id": "g32",
+   "px": [
+    1303,
+    1622
+   ],
+   "axis": 7,
+   "door": -1,
+   "owner": 8,
+   "kind": "white"
+  },
+  {
+   "id": "g33",
+   "px": [
+    1719.5,
+    1657
+   ],
+   "axis": 0,
+   "door": -1,
+   "owner": 19,
+   "kind": "grey"
+  },
+  {
+   "id": "g34",
+   "px": [
+    1786,
+    1646
+   ],
+   "axis": 0,
+   "door": 1,
+   "owner": 27,
+   "kind": "white",
+   "shift": [
+    -0.18,
+    0.18
+   ]
+  },
+  {
+   "id": "g35",
+   "px": [
+    2227.4,
+    1622
+   ],
+   "axis": 88,
+   "door": 1,
+   "owner": 35,
+   "kind": "grey"
+  },
+  {
+   "id": "g36",
+   "px": [
+    2251.9,
+    1621.1
+   ],
+   "axis": 88,
+   "door": 1,
+   "owner": 36,
+   "kind": "grey"
+  },
+  {
+   "id": "g37",
+   "px": [
+    1720.5,
+    1680.5
+   ],
+   "axis": 0,
+   "door": -1,
+   "owner": 17,
+   "kind": "grey"
+  },
+  {
+   "id": "g38",
+   "px": [
+    1788,
+    1778
+   ],
+   "axis": 178,
+   "door": -1,
+   "owner": 28,
+   "kind": "white"
+  },
+  {
+   "id": "g39",
+   "px": [
+    1104.8,
+    1822.6
+   ],
+   "axis": 95.2,
+   "door": -1,
+   "owner": 1,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.52,
+    -1.15
+   ]
+  },
+  {
+   "id": "g40",
+   "px": [
+    1128.9,
+    1824.6
+   ],
+   "axis": 95,
+   "door": -1,
+   "owner": 9,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.52,
+    -1.15
+   ]
+  },
+  {
+   "id": "g41",
+   "px": [
+    1244,
+    1824.4
+   ],
+   "axis": 94.8,
+   "door": -1,
+   "owner": 10,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.5,
+    -2.5
+   ]
+  },
+  {
+   "id": "g42",
+   "px": [
+    1268.3,
+    1826.7
+   ],
+   "axis": 94.6,
+   "door": -1,
+   "owner": 11,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    0.5,
+    -2.5
+   ]
+  },
+  {
+   "id": "g43",
+   "px": [
+    1410,
+    1848
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 12,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -1,
+    -0.5
+   ]
+  },
+  {
+   "id": "g44",
+   "px": [
+    1434.5,
+    1848
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 14,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -1,
+    -0.5
+   ]
+  },
+  {
+   "id": "g45",
+   "px": [
+    1585.7,
+    1880.6
+   ],
+   "axis": 77.7,
+   "door": -1,
+   "owner": 15,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -0.57,
+    -1.39
+   ]
+  },
+  {
+   "id": "g46",
+   "px": [
+    1609.6,
+    1877
+   ],
+   "axis": 79.2,
+   "door": -1,
+   "owner": 16,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -0.57,
+    -1.39
+   ]
+  },
+  {
+   "id": "g47",
+   "px": [
+    1970.5,
+    1907
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 30,
+   "kind": "grey"
+  },
+  {
+   "id": "g48",
+   "px": [
+    1995,
+    1907.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 29,
+   "kind": "grey"
+  },
+  {
+   "id": "g49",
+   "px": [
+    2116.5,
+    1911.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 31,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -1.24,
+    -1.24
+   ]
+  },
+  {
+   "id": "g50",
+   "px": [
+    2140.5,
+    1911.5
+   ],
+   "axis": 90,
+   "door": -1,
+   "owner": 32,
+   "kind": "grey",
+   "lock": true,
+   "shift": [
+    -1.24,
+    -1.24
+   ]
+  },
+  {
+   "id": "g51",
+   "px": [
+    2336.6,
+    1937.4
+   ],
+   "axis": 86.6,
+   "door": -1,
+   "owner": 33,
+   "kind": "grey"
+  },
+  {
+   "id": "g52",
+   "px": [
+    2360.6,
+    1935.6
+   ],
+   "axis": 86.6,
+   "door": -1,
+   "owner": 34,
+   "kind": "grey"
+  }
+ ],
+ "parcels": [
+  {
+   "name": "plot 4",
+   "px": [
+    [
+     1269,
+     1128
+    ],
+    [
+     1471,
+     1172
+    ],
+    [
+     1481,
+     1186
+    ],
+    [
+     1485,
+     1196
+    ],
+    [
+     1477,
+     1256
+    ],
+    [
+     1468,
+     1285
+    ],
+    [
+     1260,
+     1262
+    ],
+    [
+     1270,
+     1175
+    ]
+   ]
+  },
+  {
+   "name": "Aspen Lane row (plots 1, 9-12)",
+   "px": [
+    [
+     947,
+     1729
+    ],
+    [
+     952,
+     1700
+    ],
+    [
+     1040,
+     1648
+    ],
+    [
+     1056,
+     1646
+    ],
+    [
+     1356,
+     1690
+    ],
+    [
+     1435,
+     1690
+    ],
+    [
+     1429,
+     1755
+    ],
+    [
+     1420,
+     1893
+    ],
+    [
+     947,
+     1845
+    ]
+   ]
+  },
+  {
+   "name": "Apple Tree Lane west row and south row (plots 23-34)",
+   "px": [
+    [
+     1759,
+     1237
+    ],
+    [
+     1938,
+     1280
+    ],
+    [
+     1948,
+     1292
+    ],
+    [
+     1957,
+     1438
+    ],
+    [
+     1970,
+     1665
+    ],
+    [
+     1985,
+     1705
+    ],
+    [
+     2009,
+     1735
+    ],
+    [
+     2040,
+     1752
+    ],
+    [
+     2598,
+     1779
+    ],
+    [
+     2578,
+     2019
+    ],
+    [
+     1755,
+     1938
+    ]
+   ]
+  },
+  {
+   "name": "Apple Tree Lane east block (plots 35-44)",
+   "px": [
+    [
+     2032,
+     1327
+    ],
+    [
+     2193,
+     1336
+    ],
+    [
+     2400,
+     1383
+    ],
+    [
+     2411,
+     1389
+    ],
+    [
+     2428,
+     1479
+    ],
+    [
+     2443,
+     1475
+    ],
+    [
+     2484,
+     1633
+    ],
+    [
+     2423,
+     1690
+    ],
+    [
+     2403,
+     1695
+    ],
+    [
+     2056,
+     1680
+    ],
+    [
+     2043,
+     1666
+    ]
+   ]
+  },
+  {
+   "name": "Walnut Lane east (plots 67-69) [scene metres: the south edge runs straight along the garages' rear walls]",
+   "px": [
+    [
+     2231,
+     1056
+    ],
+    [
+     2255,
+     949
+    ],
+    [
+     2291,
+     792
+    ],
+    [
+     2339,
+     797
+    ],
+    [
+     2367,
+     851
+    ],
+    [
+     2430,
+     851
+    ],
+    [
+     2551,
+     840
+    ],
+    [
+     2578,
+     905
+    ],
+    [
+     2596,
+     1068
+    ],
+    [
+     2593,
+     1124
+    ],
+    [
+     2418,
+     1085
+    ]
+   ],
+   "scene": [
+    [
+     48.1,
+     5.45
+    ],
+    [
+     50.32,
+     16.02
+    ],
+    [
+     52.6,
+     34.79
+    ],
+    [
+     58.23,
+     34.78
+    ],
+    [
+     62.15,
+     28.78
+    ],
+    [
+     69.48,
+     29.57
+    ],
+    [
+     83.39,
+     32.38
+    ],
+    [
+     87.32,
+     25.14
+    ],
+    [
+     91.31,
+     6.36
+    ],
+    [
+     91.61,
+     -0.21
+    ],
+    [
+     70.6,
+     2.28
+    ],
+    [
+     69.8,
+     5.45
+    ]
+   ]
+  },
+  {
+   "name": "plot 3 (thin boundary lines; open to the west, to the far end of Aspen Lane)",
+   "px": [
+    [
+     978,
+     1324
+    ],
+    [
+     1267,
+     1324
+    ],
+    [
+     1267,
+     1480
+    ],
+    [
+     978,
+     1480
+    ]
+   ]
+  },
+  {
+   "name": "plot 2 (thin boundary lines)",
+   "px": [
+    [
+     1067,
+     1480
+    ],
+    [
+     1267,
+     1480
+    ],
+    [
+     1267,
+     1618
+    ],
+    [
+     1067,
+     1618
+    ]
+   ]
+  },
+  {
+   "name": "Maple Walk east block (plots 18-22), east edge the red line to Apple Tree Lane's west row",
+   "px": [
+    [
+     1500,
+     1215
+    ],
+    [
+     1755,
+     1232
+    ],
+    [
+     1755,
+     1712
+    ],
+    [
+     1500,
+     1712
+    ]
+   ]
+  },
+  {
+   "name": "Walnut Lane north row (plots 61-69), south edge along the garages' rear walls [scene metres: the south edge runs straight along the garages' rear walls]",
+   "px": [
+    [
+     1765,
+     380
+    ],
+    [
+     2560,
+     380
+    ],
+    [
+     2560,
+     1072
+    ],
+    [
+     2475,
+     1060
+    ],
+    [
+     2277,
+     1028
+    ],
+    [
+     2102,
+     988
+    ],
+    [
+     1952,
+     982
+    ],
+    [
+     1765,
+     962
+    ]
+   ],
+   "scene": [
+    [
+     -14.1,
+     76.44
+    ],
+    [
+     78.77,
+     86.22
+    ],
+    [
+     87.15,
+     5.46
+    ],
+    [
+     77.07,
+     5.83
+    ],
+    [
+     46.0,
+     5.45
+    ],
+    [
+     44.0,
+     7.5
+    ],
+    [
+     32.87,
+     9.63
+    ],
+    [
+     15.13,
+     8.49
+    ],
+    [
+     -7.5,
+     8.77
+    ]
+   ]
+  }
+ ],
+ "south": {
+  "name": "the estate's south boundary: one fence line (the plan draws a hedge of trees with the boundary through it)",
+  "px": [
+   [
+    900,
+    1842
+   ],
+   [
+    947,
+    1845
+   ],
+   [
+    1420,
+    1893
+   ],
+   [
+    1809,
+    1942
+   ],
+   [
+    2481,
+    2018
+   ],
+   [
+    2578,
+    2019
+   ],
+   [
+    2660,
+    2020
+   ]
+  ],
+  "scene": [
+   [
+    -97.0,
+    -105.1
+   ],
+   [
+    -91.5,
+    -104.8
+   ],
+   [
+    -36.2,
+    -104.8
+   ],
+   [
+    -24.0,
+    -106.5
+   ],
+   [
+    9.9,
+    -106.5
+   ],
+   [
+    89.6,
+    -106.1
+   ],
+   [
+    101.0,
+    -105.0
+   ],
+   [
+    110.6,
+    -104.1
+   ]
+  ]
+ },
+ "extra": [
+  {
+   "owners": [
+    59,
+    58
+   ],
+   "building": {
+    "id": "gm11",
+    "type": "garage",
+    "centre": [
+     -14,
+     10
+    ],
+    "size": [
+     5.2,
+     3.4
+    ],
+    "angle": 76.15,
+    "estimated": true,
+    "reason": "Detached garage-size gable roof (aerial: Maple Walk / Mulberry Lane side), not mapped in OSM, beside plot-59 and shared with plot-58. Kept from the first placement (before the 2016 site plan): the plan's bays for plots 58 and 59 were judged wrong, so this stands in their place. Position estimated."
+   }
+  },
+  {
+   "owners": [
+    60
+   ],
+   "building": {
+    "id": "gw1",
+    "type": "garage",
+    "centre": [
+     -7.6,
+     23
+    ],
+    "size": [
+     5.2,
+     3.4
+    ],
+    "angle": 116.15,
+    "estimated": true,
+    "reason": "Detached garage-size gable roof (aerial: rear of the houses), not mapped in OSM, beside plot-60 (owner's photo: a garage beside the house at the corner of the Walnut Lane / Mulberry Lane green). Kept from the first placement, because the plan has no bay for plot 60. Position estimated."
+   }
+  }
+ ],
+ "_extra": "Garages kept from before the plan was used (plots 58 and 59 share gm11); plan.py adds them to add_buildings and plan.json as they are.",
+ "fences": {
+  "_about": "hand fences in scene metres: `add` polylines (panelled, cut by buildings and drives), `cut` boxes [x0,y0,x1,y1] that remove every panel whose middle lies in them",
+  "add": [
+   [
+    [
+     -27.0,
+     17.5
+    ],
+    [
+     -24.2,
+     16.31
+    ]
+   ]
+  ],
+  "cut": [
+   [
+    -62.0,
+    -76.0,
+    -59.5,
+    -70.2
+   ]
+  ]
+ }
+}

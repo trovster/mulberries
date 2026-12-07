@@ -4,6 +4,9 @@
    footprint size against the type's drawn size. Pair, detached and terrace counts agree with the plan overall (24 pairs,
    15 + 1 detached, 4 + 1 terraced). Rows are keyed by the OSM way id; no house numbers are shipped. */
 import type { HouseTypeName, Pt } from './types.ts';
+import plan from './plan.json' with { type: 'json' };
+
+const garageData = plan.garages as unknown as Record<string, { owners: number[]; door?: Pt }>;
 
 /** [OSM way id as scene id, rev O plot, type, why the fit is doubtful] */
 export type PlotRow = [string, number, HouseTypeName, string?];
@@ -44,37 +47,40 @@ export const TURNS: [string, string, string][] = [
   ['w1362614590', 'w1362614588', 'plot-42 as plot-41: the pair fronts east'],
 ];
 
-/** Which dwellings each garage serves, first = the one whose drive runs to it. Where the plans draw a "shared double garage" for a
-    pair (docs/research.md section 2) the one building serves both and the first owner's drive reaches it. Every plot type except
-    the Whitebeam, Beech, Elder and Ash Terrace (parking only) has one; ids are the add_buildings entries in tools/map/corrections.json,
-    placed by tools/map/garages.mjs. */
-export const GARAGES: Record<string, number[]> = {
-  gw1: [60], gw2: [61], gw3: [63], gw4: [64], gw5: [67], gw6: [69],
-  ga1: [36], ga2: [35], ga3: [37], ga4: [38], ga6: [39], ga5: [42],   // plot-40 has no garage (it parks on its drive); ga2+ga3 and ga4+ga6 are joined double garages
-  gs1: [30], gs2: [32], gs3: [34],
-  gm2: [24], gm4: [26], gm5: [27],
-  // Maple Walk: every home (singles have their own, pairs share one)
-  gp1: [4], gm6: [5], gm7: [7], gp2: [8], gp4: [2], gm8: [14], gm9: [15], gm3: [18, 19], gm10: [20], gm1: [21, 22],
-  // the angled Willow by the roundabout, and the first Walnut pair on the north side of Mulberry Lane
-  gp3: [3], gm11: [59, 58],
-};
+/** Which dwellings each garage bay serves, and the way its door faces (a scene direction). Read off the 2016 site plan by tools/map/plan.py
+    (tools/map/plan.json): every garage the plan draws is one bay, a double garage being two bays side by side that belong to two
+    neighbours (one bay each, the party wall between them). Ids are the add_buildings entries in tools/map/corrections.json. */
+export const GARAGES: Record<string, number[]> = Object.fromEntries(Object.entries(garageData).map(([id, g]) => [id, g.owners]));
 
 /** A strip [s0, s1, d0, d1] in the owner's group frame (s along the front, d back from the front wall) that a garage's drive may not cross to reach
     the road, so the drive leaves by another street: gp2 stands in the corner of Aspen Lane and Maple Walk, and its drive must run on past the
     kerb of Aspen Lane to Maple Walk, not turn out onto Aspen Lane (the strip is the Aspen Lane kerb zone south and east of its forecourt). */
-export const DRIVE_KEEP_OFF: Record<string, [number, number, number, number]> = { gp2: [-9, -3.7, -4.5, 5] };
+export const DRIVE_KEEP_OFF: Record<string, [number, number, number, number]> = {};
 
-/** The way a garage's door faces (a scene direction), where the shorter-drive rule would not keep the doors of a joined double garage on
-    one side: ga2 + ga3 face east into the block, ga4 + ga6 face south. A garage not listed takes the end with the shorter drive. */
-export const GARAGE_DOORS: Record<string, Pt> = { ga2: [1, 0], ga3: [1, 0], ga4: [0, -1], ga6: [0, -1] };
+/** The way a garage's door faces (a scene direction), from the plan: both bays of a double garage face the same way; a single garage is not listed (it takes the end with the shorter drive). */
+export const GARAGE_DOORS: Record<string, Pt> = Object.fromEntries(Object.entries(garageData).filter(([, g]) => g.door).map(([id, g]) => [id, g.door as Pt]));
 
 /** First-floor window counts that differ from the type's rhythm, per plot (owner's correction): the pair plot-14/plot-15 is wider than the
-    other Ash pairs (6.8 m a unit). Each house has two first-floor windows on its front wall plus the one in the shared front gable, and two
-    on the rear (the width rule would give three). */
+    other Ash pairs (6.8 m a unit). On the front each house has the type's two first-floor windows (its outer window and the one in the shared gable, as photographed),
+    and two on the rear (the width rule would give three). */
 export const FIRST_FLOOR: Record<string, { front?: number; rear?: number }> = {
-  'plot-14': { front: 3, rear: 2 }, 'plot-15': { front: 3, rear: 2 },
+  'plot-14': { rear: 2 }, 'plot-15': { rear: 2 },
 };
 
 /** The home whose lights the page toggles by clicking (tests/houses.test.ts checks it from the geometry): the western house of the
     semi-detached pair plot-14/plot-15 at the south end of Maple Walk, where it bends into Aspen Lane. */
 export const LIGHT_HOUSE = 'plot-14';
+
+/** The red outlines of the 2016 site plan (tools/map/plan.json, converted by tools/map/plan.py): a plot whose house stands inside one never
+    reaches past it, and the fence runs along it where it is not a street edge. */
+export const PARCELS = plan.parcels as unknown as Pt[][];
+
+/** Everything south of the plan's south boundary line: no plot reaches into it, so the one fence along that line is the estate's south edge
+    (the plan draws a hedge of trees there with the boundary through it; here it is a fence, not trees). */
+export const SOUTH_CUT = plan.cut as unknown as Pt[];
+
+/** The south boundary line itself (the cut's upper edge), fenced end to end. */
+/** Hand fences (plan.json `fences`, scene metres): polylines to add, and boxes [x0, y0, x1, y1] that remove every panel whose middle lies in them. */
+export const FENCE_ADD = (plan as unknown as { fenceAdd: Pt[][] }).fenceAdd;
+export const FENCE_CUT = (plan as unknown as { fenceCut: [number, number, number, number][] }).fenceCut;
+export const SOUTH_LINE = plan.south as unknown as Pt[];

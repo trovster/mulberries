@@ -68,8 +68,8 @@ export const vehicles: VehicleConfig = {
   clear: 9,
   pause: 0.8,
   pool: [
-    { id: 'car-walnut', model: 'suv', colour: '#2e3139', street: 'Walnut Lane', at: 0.45, out: 'west', back: 'south', away: 110, speed: 7 },
-    { id: 'car-maple', model: 'hatch', colour: '#f2f2ee', street: 'Maple Walk', at: 0.4, out: 'south', back: 'west', away: 90, speed: 6.5 },
+    { id: 'car-walnut', model: 'suv', colour: '#2e3139', street: 'Walnut Lane', at: 0.2, out: 'west', back: 'south', away: 110, speed: 7 },
+    { id: 'car-maple', model: 'hatch', colour: '#f2f2ee', street: 'Maple Walk', at: 0.6, out: 'south', back: 'west', away: 90, speed: 6.5 },
     { id: 'car-aspen', model: 'estate', colour: '#99a3ae', street: 'Aspen Lane', at: 0.5, out: 'west', back: 'west', away: 130, speed: 7.5 },
     { id: 'car-apple', model: 'small', colour: '#4f6f8f', street: 'Apple Tree Lane', at: 0.35, out: 'south', back: 'south', away: 100, speed: 7 },
     { id: 'car-mulberry', model: 'sedan', colour: '#4b4b55', street: 'Mulberry Lane', at: 0.6, out: 'west', back: 'south', away: 120, speed: 7 },
