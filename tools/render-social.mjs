@@ -35,12 +35,14 @@ const FIT_ZOOM = 0.746;
 // Camera per format: yaw/pitch in degrees, `zoom` x the Cinematic view's own zoom, x/y/z shift the centre. `view` is the page view the
 // shot starts from. `panel` is the miniature's rectangle on the artwork [x, y, w, h]; the rest is the branded text on paper:
 // kicker [x, baseline, size], title [[line, x, baseline]...], rule [x, y, w, h], url (the domain) [x, baseline, size]. `align` is the text anchor.
+// `framed: false` draws the miniature directly on the paper background, without the lighter panel or border.
 const FORMATS = {
   og: {
-    file: 'og-image.png', width: 1200, height: 630, panel: [380, 16, 804, 598], align: 'left',
+    // Keep the 76px left text inset and 56px gutters after the title and to the panel's right.
+    file: 'og-image.png', width: 1200, height: 630, panel: [430, 16, 714, 598], align: 'left', framed: false,
     camera: { yaw: 135, pitch: 33, zoom: 0.97, z: 0 },
-    kicker: [44, 33, 12], title: [['The', 44, 268], ['Mulberries', 44, 334]], titleSize: 62,
-    rule: [44, 366, 52, 3], url: [44, 605, 18],   // kicker cap tops and url baseline 8 px inside the panel's top and bottom edges
+    kicker: [76, 43, 12], title: [['The', 76, 268], ['Mulberries', 76, 334]], titleSize: 62,
+    rule: [76, 366, 52, 3], url: [76, 595, 18],
   },
   square: {
     file: 'square-image.png', width: 1200, height: 1200, panel: [56, 330, 1088, 700], align: 'left',
@@ -122,10 +124,11 @@ const HIDE = `body>:not(main),.workspace>:not(.stage),.stage>:not(canvas){displa
 
 const capture = async (f) => {
   const [, , w, h] = f.panel;
-  await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: false });
+  // Narrow artwork panels still need the full desktop drawing profile and 2x export resolution.
+  await send('Emulation.setDeviceMetricsOverride', { width: Math.max(w, 761), height: h, deviceScaleFactor: 2, mobile: false });
   await send('Page.navigate', { url });
   await waitFor(`!!window.__pocket && window.__pocket.state.ready`, 'the first drawing');
-  await ev(`(()=>{const s=document.createElement('style');s.textContent=${JSON.stringify(HIDE)};document.head.append(s)})()`);
+  await ev(`(()=>{const s=document.createElement('style');s.textContent=${JSON.stringify(HIDE + `\n.stage{width:${w}px!important;right:auto!important}`)};document.head.append(s)})()`);
   await waitFor(`(()=>{const c=document.getElementById('fig');return c.width===${w * 2}&&c.height===${h * 2}})()`, 'the canvas to fill the panel');
   await ev(`__pocket.selectSeason(${JSON.stringify(SEASON)});__pocket.setPlay(false);__pocket.setView('cine',{snap:true})`);
   const zoom = FIT_ZOOM;
@@ -149,9 +152,9 @@ const COMPOSE = (f, miniature) => `(async()=>{
   x.fillStyle='#f6f3e9';x.fillRect(0,0,f.width,f.height);
   const [px,py,pw,ph]=f.panel;
   x.save();x.beginPath();x.roundRect(px,py,pw,ph,10);x.clip();
-  x.fillStyle='#fffcf3';x.fillRect(px,py,pw,ph);
+  if(f.framed!==false){x.fillStyle='#fffcf3';x.fillRect(px,py,pw,ph);}
   x.drawImage(mini,px,py,pw,ph);x.restore();
-  x.strokeStyle=RULE;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,pw,ph,10);x.stroke();
+  if(f.framed!==false){x.strokeStyle=RULE;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,pw,ph,10);x.stroke();}
   x.textAlign=f.align;const ls=f.kicker[2]*.14;
   x.fillStyle=RUST;x.font='600 '+f.kicker[2]+'px '+MONO;x.letterSpacing=ls+'px';
   x.fillText('LACEBY \\u00b7 NORTH EAST LINCOLNSHIRE',f.kicker[0]+(f.align==='center'?ls/2:0),f.kicker[1]);x.letterSpacing='0px';
