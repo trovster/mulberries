@@ -2,7 +2,7 @@
    The kit files are plain scripts that share globals; order matters. This mirrors the kit's build.py + page.js:
      projection, models, streetFigures, data, landmarks, city, foliage, painter
    where `landmarks` is src/engine/houses.js, src/engine/journeys.js is inserted straight after city.js and src/engine/sky.js
-   (night and home lights: it wraps setSeason) after that. */
+   (night and home lights: it wraps setSeason) after that. performance.js runs after the painter to cache projected labels. */
 import projection from '../../vendor/pocket-city/kit/projection.js?raw';
 import models from '../../vendor/pocket-city/kit/models.js?raw';
 import streetFigures from '../../vendor/pocket-city/kit/streetFigures.js?raw';
@@ -12,6 +12,7 @@ import painter from '../../vendor/pocket-city/kit/painter.js?raw';
 import houses from './houses.js?raw';
 import journeys from './journeys.js?raw';
 import sky from './sky.js?raw';
+import performance from './performance.js?raw';
 import { housesPayload } from '../scene/houses.ts';
 
 /** The kit reads SCENE and CITY as globals; this is the kit's "data" block. HOUSES is ours: the house inventory (src/scene/houses.ts). */
@@ -29,7 +30,7 @@ const withHome =
 
 /** The whole engine as one script. It defines `renderFrame(m)` and `renderWithHome(m)`. */
 export const engineSource = (scene: unknown, config: unknown): string =>
-  [projection, models, streetFigures, dataBlock(scene, config), houses, city, journeys, sky, foliage, painter, withHome].join('\n');
+  [projection, models, streetFigures, dataBlock(scene, config), houses, city, journeys, sky, foliage, painter, performance, withHome].join('\n');
 
 /** Globals the engine reads before anything else runs. */
 export const profileSource = (phone: boolean): string => `self.PHONE_PROFILE=${phone};self.PAGE_SEARCH="";\n`;

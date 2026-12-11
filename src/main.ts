@@ -329,17 +329,17 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   // Road names and plot numbers: the workers return the text and its place; the page draws it over the picture.
   const labelLayer = $('mapLabels');
   function showLabels(list: MapLabel[]): void {
-    labelLayer.replaceChildren(
-      ...list.map((l) => {
-        const s = document.createElement('span');
-        s.className = 'map-label ' + l.kind;
-        s.textContent = l.text;
-        s.style.left = l.x + 'px';
-        s.style.top = l.y + 'px';
-        s.style.setProperty('--a', l.a + 'deg');
-        return s;
-      }),
-    );
+    // Labels only depend on the camera and ticked options, so most traffic frames need no DOM changes.
+    list.forEach((l, i) => {
+      const s = (labelLayer.children[i] as HTMLElement | undefined) ?? labelLayer.appendChild(document.createElement('span'));
+      const cls = 'map-label ' + l.kind, x = l.x + 'px', y = l.y + 'px', angle = l.a + 'deg';
+      if (s.className !== cls) s.className = cls;
+      if (s.textContent !== l.text) s.textContent = l.text;
+      if (s.style.left !== x) s.style.left = x;
+      if (s.style.top !== y) s.style.top = y;
+      if (s.style.getPropertyValue('--a') !== angle) s.style.setProperty('--a', angle);
+    });
+    while (labelLayer.children.length > list.length) labelLayer.lastElementChild!.remove();
   }
   for (const [id, key] of [['labelRoads', 'road'], ['labelPlots', 'plot'], ['labelTypes', 'type']] as const) {
     $<HTMLInputElement>(id).onchange = (e) => {
@@ -598,7 +598,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (e.target === document.body && !e.ctrlKey && !e.metaKey && !e.altKey) shortcut(e);
   });
 
-  /* At most two frames are in flight. A stale season or resized bitmap is discarded immediately. */
+  /* At most three frames are in flight (two on phones). Stale seasons and resized bitmaps are discarded immediately. */
   let extraWorker: (() => void) | null = null;
   let workers: Slot[] = [];
   let generation = 0;
@@ -612,7 +612,10 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   let homeDepth = -Infinity, carDepth = -Infinity;
   let mainRenderer: Renderer | null = null;
   let attemptedFallback = false;
-  const screenCtx = canvas.getContext('2d', { alpha: true })!;
+  // Transfer worker bitmaps to the visible canvas without copying them through another 2D drawing surface.
+  const bitmapCtx = typeof OffscreenCanvas === 'function' && 'transferToImageBitmap' in OffscreenCanvas.prototype
+    ? canvas.getContext('bitmaprenderer') : null;
+  const screenCtx = bitmapCtx ? null : canvas.getContext('2d', { alpha: true })!;
   function display(frame: Frame, g: number | undefined): void {
     if (frame.seq <= shown || g !== generation) {
       frame.bitmap.close?.();
@@ -625,14 +628,21 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     homeDepth = frame.homeDepth ?? -Infinity;
     carDepth = frame.carDepth ?? -Infinity;
     const img = frame.bitmap;
-    if (extraWorker) setTimeout(() => extraWorker && extraWorker(), 1500);
+    if (extraWorker) {
+      const startExtra = extraWorker;
+      extraWorker = null;
+      setTimeout(startExtra, 1500);
+    }
     if (canvas.width !== img.width || canvas.height !== img.height) {
       canvas.width = img.width;
       canvas.height = img.height;
     }
-    screenCtx.clearRect(0, 0, canvas.width, canvas.height);
-    screenCtx.drawImage(img, 0, 0);
-    img.close?.();
+    if (bitmapCtx) bitmapCtx.transferFromImageBitmap(img);
+    else {
+      screenCtx!.clearRect(0, 0, canvas.width, canvas.height);
+      screenCtx!.drawImage(img, 0, 0);
+      img.close?.();
+    }
     $('loading').hidden = true;
     $('needle').setAttribute('transform', 'rotate(' + frame.angle + ' 34 39)');
     $('scaleLine').style.width = frame.scale + 'px';
@@ -671,24 +681,13 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       };
       make();
       make();
-      // More drawing threads on bigger machines: a turning camera redraws everything, and frames are independent.
-      // 6 cores: 3 threads, 8: 4, 10 or more: 5. They start one at a time, 1.5 s apart, after the first picture is up.
+      // A third thread helps camera motion on larger machines. Every thread owns a complete scene and raster cache:
+      // avoid starting four or five copies, and schedule this once after the first picture rather than on every frame.
       const cores = navigator.hardwareConcurrency || 2;
-      let extra = phone ? 0 : cores >= 10 ? 3 : cores >= 8 ? 2 : cores >= 6 ? 1 : 0;
-      let starting = false;
-      if (extra)
+      if (!phone && cores >= 6)
         extraWorker = () => {
-          if (starting || workers !== pool) return;
-          starting = true;
-          make();
-          extra--;
-          setTimeout(() => {
-            starting = false;
-            if (extra <= 0) {
-              extraWorker = null;
-              URL.revokeObjectURL(url);
-            }
-          }, 1500);
+          if (workers === pool) make();
+          URL.revokeObjectURL(url);
         };
       else URL.revokeObjectURL(url);
     } catch (e) {
@@ -721,7 +720,11 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   new ResizeObserver(resize).observe(stage);
   resize();
 
-  const frameKey = () => [revision, playing ? time : 0, ...Object.values(camera).map((v) => v.toFixed(4))].join('|');
+  const settled = () => (Object.keys(camera) as CamKey[]).every((k) => camera[k] === goal[k]);
+  const movingCamera = () => rotating || touches.size > 0 || !settled();
+  // Keep camera manipulation light on high-DPI screens; a settled camera gets the original crisp resolution.
+  const renderDpr = () => Math.min(devicePixelRatio || 1, movingCamera() ? 1 : phone ? 1.6 : 2);
+  const frameKey = () => [revision, renderDpr(), playing ? time : 0, ...Object.values(camera).map((v) => v.toFixed(4))].join('|');
   function tick(now: number): void {
     requestAnimationFrame(tick);
     const dt = Math.min(0.1, (now - (lastTime || now)) / 1000);
@@ -729,7 +732,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (document.hidden || !W || !H) return;
     if (playing) time += dt;
     if (rotating && !touches.size) goal.yaw += ROTATE_DEG_PER_S * dt;
-    const smooth = smallerMotion ? 1 : 1 - Math.exp(-dt * (touches.size ? 19 : 6.5)); // reduced motion: camera moves jump
+    const smooth = smallerMotion || touches.size ? 1 : 1 - Math.exp(-dt * 6.5); // direct manipulation follows the pointer immediately
     for (const k of Object.keys(camera) as CamKey[]) {
       let delta = goal[k] - camera[k];
       if (k === 'yaw') delta = wrap180(delta);
@@ -738,7 +741,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     $('zoom').textContent = Math.round((camera.zoom / iso.zoom) * 100) + '%';
     $<HTMLButtonElement>('zIn').disabled = goal.zoom >= maxZoom;
     $<HTMLButtonElement>('zOut').disabled = goal.zoom <= minZoom;
-    const interval = 1000 / (phone ? 20 : 30);
+    const interval = 1000 / (movingCamera() ? phone ? 30 : 60 : phone ? 20 : 30);
     if (now - lastRequest < interval - 0.3) return;
     const key = frameKey();
     if (key === lastKey) return;
@@ -746,7 +749,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     if (!slot && !mainRenderer) return;
     lastRequest = now - lastRequest >= 2 * interval ? now : lastRequest + interval;
     lastKey = key;
-    const m: RenderRequest = { width: W, height: H, dpr: Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night), lights: homeLights, labels: { ...labelOn }, depart, seq: ++seq, generation };
+    const m: RenderRequest = { width: W, height: H, dpr: renderDpr(), camera: { ...camera }, frontage: false, entrance: false, time, wobble, finish, season: composeSeason(season, night), lights: homeLights, labels: { ...labelOn }, depart, seq: ++seq, generation };
     if (slot) {
       slot.busy = true;
       slot.worker.postMessage(m);
@@ -765,7 +768,6 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
   requestAnimationFrame(tick);
 
   /* ---------- debug handle for scripted renders (tools/render.mjs) ---------- */
-  const settled = () => (Object.keys(camera) as CamKey[]).every((k) => camera[k] === goal[k]);
   window.__pocket = {
     /** Go to a view; `snap` jumps the camera there at once instead of easing. */
     setView(name, opts) {

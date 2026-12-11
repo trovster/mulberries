@@ -14,6 +14,12 @@ It is one static page with no backend or public API, prepared for [mulberries.tr
 - **Controls:** drag to turn; pan with Shift, ⌘ or Ctrl + drag, a right-drag, or two fingers (which also pinch to zoom), clamped to the plot; pinch or scroll to zoom; `+`/`-`; arrow keys; `Home` (or double-click) to recentre; `Space` to pause the simulation; `R` or the rotate button to turn the camera slowly (about 5°/s, in whatever view is active; off by default and independent of pause). Click the compass to face north.
 - **Reduced motion:** with `prefers-reduced-motion` the page starts paused, camera moves jump, and changing views never starts the simulation or the rotation.
 
+Camera movement targets 60 fps on desktop and 30 fps on phones; traffic with a fixed camera stays at 30/20 fps. Dragging
+follows the pointer directly. While turning, panning or zooming, the canvas uses one device pixel per CSS pixel, then
+redraws at full resolution when the camera settles (up to 2× on desktop, 1.6× on phones). Actual frame rate depends on
+the device. The render pool uses two workers, with a third on desktops reporting at least six logical cores. Projected
+labels and their DOM elements are reused between traffic frames.
+
 ## Run locally
 
 Requires Node.js 24 or newer.
@@ -92,6 +98,7 @@ npm run map                                          # .venv/bin/python -I tools
 | `src/engine/houses.js` | Worker-side slot 1 (the kit's landmarks): individual houses, garages, drives |
 | `src/engine/journeys.js` | Worker-side slot 2: driveway journeys, the roundabout, block paving, parked cars, night headlights and tail lights, the owner's click-to-drive car, pedestrians and their dogs |
 | `src/engine/sky.js` | Worker-side slot 3: wraps `setSeason` to read the season string (`autumn`, `rain+night`, `summer+lights`) for night and home lights |
+| `src/engine/performance.js` | Caches projected labels until the camera or selected label options change |
 | `src/scene/scene.json` | Committed map geometry from the authoring step |
 | `src/scene/city.ts`, `types.ts` | Typed configuration: styles, seasons, legend, notes, credits |
 | `src/scene/cameras.ts` | Camera presets: Cinematic, Bird's-eye, street views, Green space, legend fly-tos |
