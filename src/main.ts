@@ -17,8 +17,6 @@ function fail(message: string, error?: unknown): void {
   const el = $('loading');
   el.hidden = false;
   el.textContent = message;
-  $('status').classList.add('paused');
-  $('status').lastElementChild!.textContent = 'Not running';
 }
 
 type Source = typeof import('./engine/source.ts');
@@ -265,8 +263,6 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     play.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
     play.title = on ? 'Pause simulation' : 'Play simulation';
     play.setAttribute('aria-label', play.title);
-    $('status').classList.toggle('paused', !on);
-    $('status').lastElementChild!.textContent = on ? 'Simulation live' : 'Simulation paused';
     redraw();
   }
   $('play').onclick = () => setPlay(!playing);
