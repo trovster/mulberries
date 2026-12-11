@@ -1,7 +1,6 @@
 /* The Mulberries Pocket City page: a typed port of the Pocket City kit's page.js (assets/page.js, April Zhu; see
    vendor/pocket-city/NOTICE.md). Everything about the place comes from src/scene/city.ts; the drawing itself runs in
    workers assembled by src/engine/source.ts. Behaviour changes from the kit are marked "Changed:". */
-import './style.css';
 import type { Camera, City, SceneData } from './scene/types.ts';
 import { northYaw } from './scene/cameras.ts';
 import { composeSeason } from './scene/seasonKey.ts';
@@ -322,7 +321,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     $('keyToggle').setAttribute('aria-expanded', String(open));
     $('keyBody').hidden = !open;
   }
-  toggleLegend(!phone);
+  toggleLegend(getComputedStyle($('keyBody')).display !== 'none');
   $('keyToggle').onclick = () => toggleLegend(!!$('keyBody').hidden);
   // on a phone the open legend floats over the map: a tap anywhere outside it closes it
   document.addEventListener('pointerdown', (e) => { if (phone && !$('keyBody').hidden && !(e.target as Element).closest('.field-key')) toggleLegend(false); }, true);
