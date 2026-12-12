@@ -41,8 +41,8 @@ dialog{outline:none;color:var(--ink);background:var(--panel);border:1px solid #a
 .loader{display:none}
 @media(display-mode:standalone){.loader{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--paper);transition:opacity .4s,visibility .4s}.loader-mark{font:700 34px/1 var(--serif);letter-spacing:-1.8px;color:var(--ink);animation:loader-pulse 1.2s ease-in-out infinite alternate}[data-loaded] .loader{opacity:0;visibility:hidden}}
 @keyframes loader-pulse{to{opacity:.4}}
-/* Home-screen app: the view bar sits in the bottom gutter beside the home indicator, like the bikes footer. */
-@media(display-mode:standalone){.control-area{bottom:20px}}
+/* viewport-fit=cover: keep the view bar off the home indicator when there is no browser toolbar. */
+@media(display-mode:standalone){.control-area{bottom:max(10px,env(safe-area-inset-bottom))}}
 /* iOS 26 blurs the top of a home-screen app unless an opaque fixed element
    spans the top edge: this one is invisible (background-clip: text). */
 .top-edge{display:none}@media(display-mode:standalone){.top-edge{display:block;position:fixed;inset:0 0 auto;height:12px;background:#fbf9f0;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647}}
