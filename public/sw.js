@@ -13,8 +13,7 @@ self.addEventListener("activate", (event) =>
         Promise.all(
           keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
         ),
-      )
-      .then(() => self.clients.claim()),
+      ),
   ),
 );
 self.addEventListener("fetch", (event) => {
