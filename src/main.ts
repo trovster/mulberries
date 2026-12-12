@@ -16,7 +16,14 @@ function fail(message: string, error?: unknown): void {
   const el = $('loading');
   el.hidden = false;
   el.textContent = message;
+  document.documentElement.dataset.loaded = 'true'; // lift the web-app loading screen so the message shows
 }
+
+/** The dialog itself takes focus, so no ring lands on its close button when it opens (iPhone). */
+const openDialog = (d: HTMLDialogElement): void => {
+  d.showModal();
+  d.focus();
+};
 
 type Source = typeof import('./engine/source.ts');
 
@@ -437,12 +444,12 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-dialog]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    $<HTMLDialogElement>(a.dataset.dialog!).showModal();
+    openDialog($<HTMLDialogElement>(a.dataset.dialog!));
   });
   const plan = $<HTMLDialogElement>('plan');
   plan.onclick = (e) => { if (e.target === plan) plan.close(); };
   $('closePlan').onclick = () => plan.close();
-  $('notesBtn').onclick = () => $<HTMLDialogElement>('notes').showModal();
+  $('notesBtn').onclick = () => openDialog($<HTMLDialogElement>('notes'));
   $('closeNotes').onclick = () => $<HTMLDialogElement>('notes').close();
   const hintText = () => (phone ? hint.phone : hint.desktop);
   $('hint').textContent = hintText();
@@ -643,6 +650,7 @@ function start(SCENE: SceneData, CITY: City, { workerSource, engineSource, profi
       img.close?.();
     }
     $('loading').hidden = true;
+    document.documentElement.dataset.loaded = 'true'; // lifts the web-app loading screen (CSS, standalone only)
     $('needle').setAttribute('transform', 'rotate(' + frame.angle + ' 34 39)');
     $('scaleLine').style.width = frame.scale + 'px';
   }
@@ -853,3 +861,4 @@ declare global {
 }
 
 boot();
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js');
